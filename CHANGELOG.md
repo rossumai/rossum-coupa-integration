@@ -47,6 +47,10 @@ earlier deployments are not upgraded.
   not only an `approved` one.
 - `recipient_export`: the Coupa id is exported as an integer, so a matched
   value such as `2.0` no longer exports as `"2.0"`.
+- `sender_export`, `sender_name_export`, `recipient_export` and
+  `recipient_name_export`: a contract-backed document whose contract has no
+  supplier or customer now falls back to the PO line or the document. Before,
+  it exported an empty value.
 - `description_export` and `item_description_export` cut descriptions to
   Coupa's limit of 1550 characters and end them with ` [truncated]`. Before,
   a longer description failed the export (CD-628429).
