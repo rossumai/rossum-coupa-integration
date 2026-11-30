@@ -824,6 +824,14 @@ rules:
   name: Customer Mismatch Warning (CIB)
   targets:
   - id: null
+- id: 27007
+  name: Description Too Long (Line Items) (CIB)
+  targets:
+  - id: null
+- id: 27008
+  name: Description Too Long (No Line Items) (CIB)
+  targets:
+  - id: null
 - id: 7878
   name: Duplicate Detected (CIB)
   targets:

@@ -7,6 +7,58 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [2.3.0] - 2026-11-30
+
+CIB has no update or upgrade path between versions. A deployed CIB becomes
+an independent fork, so 2.3.0 is for new deployments; existing 2.2.x and
+earlier deployments are not upgraded.
+
+### Added
+- `Description Too Long (Line Items) (CIB)` and
+  `Description Too Long (No Line Items) (CIB)` rules on all nine AP queues.
+  The export formulas cut descriptions to 1550 characters (see below), so
+  these rules catch a value that was entered by hand in `item_description_export`
+  / `description_export` and is longer than 1550 characters. They show an
+  error and block automation.
+
+### Changed
+- `Coupa E-Invoicing`: country routing for UBL (BE, DE, FR, RO) and CII
+  (DE, FR) no longer relies on the buyer's postal country alone. The buyer's
+  country is now taken from the first of these that applies:
+  1. the document's format ID (`CustomizationID` in UBL, the guideline ID in
+     CII): `xrechnung` means DE, `CIUS-RO` means RO;
+  2. the buyer's electronic address scheme: `0204` / `9930` DE,
+     `0009` / `0002` / `0225` / `9957` FR, `0208` / `9925` BE, `9947` RO;
+  3. the country prefix of the buyer's VAT ID;
+  4. the buyer's postal country, as before.
+- `deploy/cib_target.yaml` regenerated to include the two new rules.
+  `cib_target_secrets.json`, `hooks.csv` and `required_scopes.json` are
+  unchanged, so no new secrets, service URLs or Coupa OAuth scopes are needed.
+
+### Fixed
+- **Contract-backed invoices.** `Export Mapping - Line Level Taxation` and
+  `Export Mapping - Header Level Taxation` now send the contract to Coupa by
+  `id` instead of `number`. `MDH - Main` matches an open contract (`approved`
+  or `published`) first and falls back to any status, maps the contract `id`,
+  and shows the status in the label. An amended contract keeps its number, so
+  several Coupa contracts can share one; the warning now asks the user to
+  select the right one.
+- `backing_document`: a `published` contract now counts as contract-backed,
+  not only an `approved` one.
+- `recipient_export`: the Coupa id is exported as an integer, so a matched
+  value such as `2.0` no longer exports as `"2.0"`.
+- `description_export` and `item_description_export` cut descriptions to
+  Coupa's limit of 1550 characters and end them with ` [truncated]`. Before,
+  a longer description failed the export (CD-628429).
+- `Coupa E-Invoicing`, CFDI 4.0 (MX): `credit_reason` had `TipoRelacion`
+  `01` and `03` swapped. `03` now maps to returned goods, `01` to related
+  documents.
+- `MDH - Main`: the requestor email comes from a projected `requestor-email`
+  field (from `requisition-header.requested-by.email`), which is an empty
+  string when that email is missing.
+
+---
+
 ## [2.2.1] - 2026-11-23
 
 ### Fixed
