@@ -82,8 +82,8 @@ an independent fork, so 2.2.0 is for new deployments; existing 2.1.x and
   mapping that sets `source_country` to `RO`. It is selected when the
   `CustomizationID` contains `CIUS-RO` or the buyer's country is `RO`, and is
   evaluated before the other UBL mappings. Document type, PO and contract
-  references, contact, payment and VAT-exemption details are written into the
-  description in Romanian.
+  references, contact and payment details are written into `notes_manual` in
+  Romanian, and VAT-exemption reasons into each line's `item_tax_description`.
 - The RO queue is attached to the same baseline hooks and business rules as
   the other country queues. `Get Barcodes - KSeF PL` stays on the PL queue
   only.
