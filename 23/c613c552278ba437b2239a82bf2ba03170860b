@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_09da04ca8e6ac6::t_45f8d1e7f83a19 69-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "23c613c552278ba437b2239a82bf2ba03170860b",
+  "prompts": {},
+  "sessions": {
+    "s_09da04ca8e6ac6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4a5053f-1395-4315-a32c-edd2d0d965b7",
+        "model": "unknown"
+      },
+      "human_author": "Martin Kazík <martin.kazik@rossum.ai>"
+    }
+  }
+}
