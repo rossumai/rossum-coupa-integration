@@ -105,7 +105,9 @@
     "https://cib.rossum.app/api/v1/rules/7913",
     "https://cib.rossum.app/api/v1/rules/7914",
     "https://cib.rossum.app/api/v1/rules/7915",
-    "https://cib.rossum.app/api/v1/rules/8735"
+    "https://cib.rossum.app/api/v1/rules/8735",
+    "https://cib.rossum.app/api/v1/rules/27007",
+    "https://cib.rossum.app/api/v1/rules/27008"
   ],
   "inbox": "https://cib.rossum.app/api/v1/inboxes/931185",
   "session_timeout": "01:00:00",

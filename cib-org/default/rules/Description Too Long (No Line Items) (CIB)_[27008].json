@@ -1,0 +1,46 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/27008",
+  "id": 27008,
+  "name": "Description Too Long (No Line Items) (CIB)",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "MAX_CHARS = 1550\n(\n  not is_empty(field.line_items_present) and field.line_items_present == 'false'\n  and not is_empty(field.description_export)\n  and len(str(field.description_export)) > MAX_CHARS\n)",
+  "actions": [
+    {
+      "id": "548d6d46-5f70-46b2-b231-ec2e61ad1712",
+      "enabled": true,
+      "type": "show_message",
+      "event": "validation",
+      "payload": {
+        "type": "error",
+        "content": "The value cannot contain more than 1550 characters.",
+        "schema_id": "description_export"
+      }
+    },
+    {
+      "id": "1546757b-19f9-484e-85f0-a394a244e03e",
+      "enabled": true,
+      "type": "add_automation_blocker",
+      "event": "validation",
+      "payload": {
+        "content": "The value cannot contain more than 1550 characters.",
+        "schema_id": "description_export"
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/146087",
+  "created_by": "https://cib.rossum.app/api/v1/users/146087",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/2766927",
+    "https://cib.rossum.app/api/v1/queues/2766928",
+    "https://cib.rossum.app/api/v1/queues/2841935",
+    "https://cib.rossum.app/api/v1/queues/2860789",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/3242608",
+    "https://cib.rossum.app/api/v1/queues/3251179",
+    "https://cib.rossum.app/api/v1/queues/3351481"
+  ],
+  "created_at": "2026-11-26T08:42:30.197597Z"
+}
