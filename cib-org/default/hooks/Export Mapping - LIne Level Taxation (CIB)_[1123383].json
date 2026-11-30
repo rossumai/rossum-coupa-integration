@@ -49,7 +49,7 @@
           "  {% endif %}",
           "  {% if field.backing_document == \"contract\" %}",
           "     \"contract\": {",
-          "       \"number\":\"{{ field.contract_match }}\"",
+          "       \"id\":\"{{ field.contract_match }}\"",
           "     },",
           "  {% endif %}",
           "  {% if field.requestor_email != \"\" %}",
@@ -288,5 +288,5 @@
   "hook_template": null,
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "created_at": "2026-05-26T21:33:26.780556Z",
-  "modified_by": "https://cib.rossum.app/api/v1/users/252040"
+  "modified_by": "https://cib.rossum.app/api/v1/users/146087"
 }

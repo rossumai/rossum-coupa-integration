@@ -1852,8 +1852,13 @@
                     "status": 1,
                     "po-number": 1,
                     "custom-fields": 1,
-                    "ship-to-address": 1,
-                    "requisition-header.requested-by.email": 1
+                    "requestor-email": {
+                      "$ifNull": [
+                        "$requisition-header.requested-by.email",
+                        ""
+                      ]
+                    },
+                    "ship-to-address": 1
                   }
                 }
               ]
@@ -1901,9 +1906,9 @@
           },
           {
             "label_keys": [
-              "requisition-header.requested-by.email"
+              "requestor-email"
             ],
-            "dataset_key": "requisition-header.requested-by.email",
+            "dataset_key": "requestor-email",
             "target_schema_id": "item_requestor_email_match"
           }
         ]
@@ -1932,8 +1937,13 @@
                     "po-number": 1,
                     "requested-by": 1,
                     "custom-fields": 1,
-                    "ship-to-address": 1,
-                    "requisition-header.requested-by.email": 1
+                    "requestor-email": {
+                      "$ifNull": [
+                        "$requisition-header.requested-by.email",
+                        ""
+                      ]
+                    },
+                    "ship-to-address": 1
                   }
                 }
               ]
@@ -1981,9 +1991,9 @@
           },
           {
             "label_keys": [
-              "requisition-header.requested-by.email"
+              "requestor-email"
             ],
-            "dataset_key": "requisition-header.requested-by.email",
+            "dataset_key": "requestor-email",
             "target_schema_id": "requestor_email"
           }
         ]
@@ -3665,6 +3675,23 @@
           "dataset": "contracts_test",
           "queries": [
             {
+              "//": "An open contract (approved or published) first: a contract number can have several versions (an amended contract keeps its number, the earlier versions become inactive).",
+              "aggregate": [
+                {
+                  "$match": {
+                    "number": "{contract_number_normalized}",
+                    "status": {
+                      "$in": [
+                        "approved",
+                        "published"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "No open contract with the number: any status, so the document shows the contract it references (and is not backed by it).",
               "aggregate": [
                 {
                   "$match": {
@@ -3680,8 +3707,8 @@
           "value": ""
         },
         "mapping": {
-          "dataset_key": "number",
-          "label_template": "{number} - {name}",
+          "dataset_key": "id",
+          "label_template": "{number} - {name} ({status})",
           "target_schema_id": "contract_match"
         },
         "result_actions": {
@@ -3693,7 +3720,7 @@
             "select": "default",
             "message": {
               "type": "warning",
-              "content": "Multiple matches found"
+              "content": "Several Coupa contracts have this contract number. Select the one the document is for; without a contract selected, the document is not contract-backed."
             }
           }
         },
@@ -3897,5 +3924,5 @@
   "hook_template": "https://cib.rossum.app/api/v1/hook_templates/39",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "created_at": "2026-05-26T21:33:26.791516Z",
-  "modified_by": "https://cib.rossum.app/api/v1/users/252040"
+  "modified_by": "https://cib.rossum.app/api/v1/users/146087"
 }

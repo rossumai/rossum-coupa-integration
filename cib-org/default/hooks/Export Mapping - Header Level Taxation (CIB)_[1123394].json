@@ -59,7 +59,7 @@
           "  {% endif %}",
           "  {% if field.backing_document == \"contract\" %}",
           "     \"contract\": {",
-          "       \"number\":\"{{ field.contract_match }}\"",
+          "       \"id\":\"{{ field.contract_match }}\"",
           "     },",
           "  {% endif %}",
           "  {% if field.requestor_email != \"\" %}",
