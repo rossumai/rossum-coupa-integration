@@ -19,9 +19,9 @@ The schema is used by two queues of the baseline (both have the same schema and 
 
 For details about the Coupa fields please refer to the API documentation:
 
-- [Invoices API (/invoices) | Coupa](https://compass.coupa.com/en-us/products/product-documentation/integration-technical-documentation/the-coupa-core-api/resources/transactional-resources/invoices-api-(invoices))
-- [Invoice Line API | Coupa](https://compass.coupa.com/en-us/products/product-documentation/integration-technical-documentation/the-coupa-core-api/resources/transactional-resources/invoices-api-(invoices)/invoice-line-api)
-- [Invoice Charge API | Coupa](https://compass.coupa.com/en-us/products/product-documentation/integration-technical-documentation/the-coupa-core-api/resources/transactional-resources/invoices-api-(invoices)/invoice-charge-api)
+- [Invoices API (/invoices) \| Coupa](https://compass.coupa.com/en-us/products/product-documentation/integration-technical-documentation/the-coupa-core-api/resources/transactional-resources/invoices-api-(invoices))
+- [Invoice Line API \| Coupa](https://compass.coupa.com/en-us/products/product-documentation/integration-technical-documentation/the-coupa-core-api/resources/transactional-resources/invoices-api-(invoices)/invoice-line-api)
+- [Invoice Charge API \| Coupa](https://compass.coupa.com/en-us/products/product-documentation/integration-technical-documentation/the-coupa-core-api/resources/transactional-resources/invoices-api-(invoices)/invoice-charge-api)
 
 > **Note:** Both queues are bound to the extraction engine **AP Documents - header level taxation**, which is deployed together with the configuration. Every captured field in this schema has a matching engine field. When adding a captured field, create the engine field first and leave `rir_field_names` empty on the schema field, otherwise the queue will refuse the change.
 

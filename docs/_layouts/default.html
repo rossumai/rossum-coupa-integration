@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+{%- comment -%}
+  Primer's default layout (jekyll-theme-primer 0.6.0) with a page-tree sidebar, a breadcrumb and the list of child
+  pages. The tree comes from _data/nav.yml and _data/nav_pages.yml, generated from index.md by tools/docs_nav.py.
+{%- endcomment -%}
+{%- assign here = site.data.nav_pages[page.url] -%}
+<html lang="{{ site.lang | default: "en-US" }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+{% seo %}
+    <link rel="stylesheet" href="{{ "/assets/css/style.css?v=" | append: site.github.build_revision | relative_url }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="{{ "/" | relative_url }}">{{ site.title }}</a>
+    </header>
+    <div class="site-layout">
+      <nav class="site-nav" aria-label="Documentation pages">
+        <ul>
+          <li{% if page.url == "/" %} class="current"{% endif %}><a href="{{ "/" | relative_url }}">Home</a></li>
+        </ul>
+        {% include nav-tree.html items=site.data.nav %}
+      </nav>
+      <main class="markdown-body">
+        {%- if page.url != "/" %}
+        <p class="breadcrumb"><a href="{{ "/" | relative_url }}">Home</a>
+          {%- if here.parent %} › <a href="{{ here.parent.url | relative_url }}">{{ here.parent.title }}</a>{% endif %}
+          › {{ page.title }}</p>
+        {%- endif %}
+        {%- if page.title %}
+        <h1>{{ page.title }}</h1>
+        {%- endif %}
+
+        {{ content }}
+
+        {%- if here.children %}
+        <section class="child-pages">
+          <h2 id="pages-in-this-section">Pages in this section</h2>
+          <ul>
+            {%- for c in here.children %}
+            <li><a href="{{ c.url | relative_url }}">{{ c.title }}</a></li>
+            {%- endfor %}
+          </ul>
+        </section>
+        {%- endif %}
+      </main>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/anchor-js/4.1.0/anchor.min.js" integrity="sha256-lZaRhKri35AyJSypXXs4o6OPFTbTmUoltBbDCbdzegg=" crossorigin="anonymous"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

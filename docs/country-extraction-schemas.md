@@ -95,5 +95,3 @@ The new queue must also be bound to every baseline rule and AP extension (master
 [AP Base Italy (IT) Extraction Schema](italy-it-extraction-schema.md)
 
 [AP Base Mexico (MX) Extraction Schema](mexico-mx-extraction-schema.md)
-
-AP Base Romania (RO) Extraction Schema

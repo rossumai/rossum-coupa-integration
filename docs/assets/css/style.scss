@@ -1,0 +1,34 @@
+---
+---
+
+@import "jekyll-theme-primer";
+
+// Site layout: page tree on the left, page on the right, using the full width of wide screens
+.site-header { padding: 12px 24px; border-bottom: 1px solid #e1e4e8; background: #f6f8fa; font-size: 18px; font-weight: 600; }
+.site-header a { color: #24292e; }
+.site-layout { display: flex; align-items: flex-start; max-width: 1800px; margin: 0 auto; }
+.site-nav {
+  flex: 0 0 300px; position: sticky; top: 0; max-height: 100vh; overflow-y: auto;
+  padding: 24px 16px 24px 24px; border-right: 1px solid #e1e4e8; font-size: 14px; line-height: 1.4;
+}
+.site-nav ul { list-style: none; margin: 0; padding: 0; }
+.site-nav ul ul { padding-left: 14px; }
+.site-nav li { margin: 4px 0; }
+.site-nav li.current > a { font-weight: 600; color: #24292e; }
+main.markdown-body { flex: 1 1 auto; min-width: 0; padding: 24px 40px 48px; }
+.breadcrumb { font-size: 14px; color: #586069; }
+.child-pages { margin-top: 48px; border-top: 1px solid #e1e4e8; }
+
+// Tables: full width, cells wrap (Primer makes a table a scrolling block as wide as its content)
+.markdown-body table { display: table; width: 100%; max-width: 100%; overflow: visible; }
+.markdown-body table th, .markdown-body table td { overflow-wrap: break-word; vertical-align: top; }
+.markdown-body table code { white-space: normal; overflow-wrap: anywhere; }
+.markdown-body pre, .markdown-body pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+// Narrow screens: tree above the page; tables scroll sideways rather than squeeze
+@media (max-width: 1012px) {
+  .site-layout { display: block; }
+  .site-nav { position: static; max-height: none; border-right: 0; border-bottom: 1px solid #e1e4e8; }
+  main.markdown-body { padding: 16px; }
+  .markdown-body table { display: block; overflow-x: auto; }
+}

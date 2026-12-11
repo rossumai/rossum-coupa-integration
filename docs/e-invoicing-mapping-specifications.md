@@ -84,5 +84,3 @@ Nine configurations are active, one per format and country:
 [Italy — FatturaPA 1.2](italy-fatturapa-1-2.md)
 
 [Mexico — CFDI 4.0](mexico-cfdi-4-0.md)
-
-Romania — RO-CIUS (e-Factura)

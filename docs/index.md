@@ -66,7 +66,6 @@ Every customer's Coupa setup and AP process are different, so the AP Base is the
     - [AP Base Poland (PL) Extraction Schema](poland-pl-extraction-schema.md)
     - [AP Base Italy (IT) Extraction Schema](italy-it-extraction-schema.md)
     - [AP Base Mexico (MX) Extraction Schema](mexico-mx-extraction-schema.md)
-    - AP Base Romania (RO) Extraction Schema
   - [AP Base E-invoicing Mapping Specifications](e-invoicing-mapping-specifications.md)
 
     - [Poland — KSeF FA (3)](poland-ksef-fa-3.md)
@@ -75,5 +74,3 @@ Every customer's Coupa setup and AP process are different, so the AP Base is the
     - [Germany — X-Rechnung and ZUGFeRD](germany-x-rechnung-and-zugferd.md)
     - [Italy — FatturaPA 1.2](italy-fatturapa-1-2.md)
     - [Mexico — CFDI 4.0](mexico-cfdi-4-0.md)
-    - Romania — RO-CIUS (e-Factura)
-- The Integration Setup section (internal) — how a customer's Coupa instance is connected to Document Intelligence and the AP Base is deployed; for Coupa Support, Coupa Professional Services and certified partners, not published with this documentation.
