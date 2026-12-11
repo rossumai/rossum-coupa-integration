@@ -1,31 +1,19 @@
-def set_value_sign_line_items(value, header_is_positive, lines_all_negative, lines_all_positive):
-    value = value
-    if header_is_positive and lines_all_positive:
-        if sign == 'negative':
-            value = -abs(value)
-    elif not header_is_positive and lines_all_negative:
-        if sign == 'positive':
-            value = abs(value)
-    if header_is_positive and not lines_all_negative and not lines_all_positive:
-        if sign == 'negative':
-            value = -abs(value) if value >= 0 else abs(value)
-    return value
+def r2(v):
+    # half-up to 2 decimals, as Coupa rounds each line's net and tax (to the currency's decimals; 2 assumed)
+    s = -1 if v < 0 else 1
+    return s * int(abs(v) * 100 + 0.5 + 1e-7) / 100
 
-sign = field.credit_notes_amounts
-header_is_positive = True if default_to(field.amount_total_base,0) > 0 or field.amount_total > 0 else False
-lines_all_negative = True
-lines_all_positive = True
+def credit(v):
+    # credit notes: uniform lines are all credits, on mixed ones the lines with the header's sign are;
+    # a credit gets the sign of the setting (credit_notes_amounts), a debit the other one
+    s = -1 if field.credit_notes_amounts == 'negative' else 1
+    header_negative = not (default_to(field.amount_total_base, 0) > 0 or default_to(field.amount_total, 0) > 0)
+    line_negative = (default_to(field.item_total_base, 0) < 0 or default_to(field.item_amount_base, 0) < 0
+                     or default_to(field.item_quantity, 0) < 0)
+    is_credit = field.credit_note_lines_polarity != 'mixed' or line_negative == header_negative
+    return s * abs(v) if is_credit else -s * abs(v)
+
 value = None
-
-for row in field.line_items:
-    if default_to(row.item_tax,0) < 0:
-        lines_all_positive = False
-        break
-for row in field.line_items:
-    if default_to(row.item_tax,0) >= 0:
-        lines_all_negative = False
-        break
-
 if is_set(field.item_tax):
     value = field.item_tax
 elif is_set(field.item_total_base_calculated) and is_set(field.item_rate_calculated):
@@ -35,6 +23,6 @@ else:
 
 
 if field.document_type == 'credit_note':
-    value = set_value_sign_line_items(value, header_is_positive, lines_all_negative, lines_all_positive)
+    value = credit(value)
 
-round(value,6)
+r2(value)

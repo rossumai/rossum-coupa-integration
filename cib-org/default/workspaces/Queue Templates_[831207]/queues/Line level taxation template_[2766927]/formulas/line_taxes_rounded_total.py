@@ -1,0 +1,2 @@
+# the line taxes and the charge tax as Coupa adds them (each rounded); compared with the header tax
+round(sum(default_to(field.item_tax_calculated.all_values, 0)) + default_to(field.charges_total_tax_calculated, 0), 2)

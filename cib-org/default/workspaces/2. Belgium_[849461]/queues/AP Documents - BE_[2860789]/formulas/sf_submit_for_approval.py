@@ -1,27 +1,21 @@
-#Messages from Formulas are overwriting export results after the export. This will be moved to rules and actions after release..
-#reasons = []
-#if field.enforce_draft == 'Yes':
-#    reasons.append('Document is enforced as draft')
-#if not field.po_backed == 'true':
-#    reasons.append('Document needs valid PO backing')
-#if field.fully_tax_coded != 'true':
-#    reasons.append('Document is not fully tax coded')
-#if not is_empty(field.inv_total_issue_tag):
-#    reasons.append('Invoice total issue detected')
-#if not is_empty(field.recipient_mismatch_tag):
-#    reasons.append('Customer mismatch detected')
-#if not is_empty(field.supplier_mismatch_tag):
-#    reasons.append('Supplier mismatch detected')
-#if len(reasons) > 0:
-#    show_warning('Cannot submit for approval: ' + '; '.join(reasons), field.sf_submit_for_approval)
+# "Yes": the last export step submits the document for approval in Coupa; "No": it stays a draft. An invoice is
+# submitted when PO- or contract-backed and fully tax coded. A credit note likewise, and only when its original
+# invoice is matched and, if the original is PO-backed, every line has its original line (the credit note's one line
+# when it has no line items): Coupa releases the goods receipt only for linked lines.
+credit_note_linked = True
+if field.document_type == 'credit_note':
+    lines_linked = (all(not is_empty(o) for o in field.item_original_line_match.all_values)
+                    if field.line_items_present == 'true' else not is_empty(field.original_line_match))
+    credit_note_linked = (not is_empty(field.original_invoice_match)
+                          and (is_empty(field.original_invoice_po_numbers) or lines_linked))
 
-if  (
-    field.enforce_draft == 'No' 
-    and field.document_type != 'credit_note' 
+if (
+    field.enforce_draft == 'No'
+    and credit_note_linked
     and (
-        (field.po_backed == "true" and field.fully_tax_coded == "true")
-        or field.backing_document == "contract")
+        (field.po_backed == "true" or field.backing_document == "contract")
+        and field.fully_tax_coded == "true")
 ):
-        "Yes"
+    "Yes"
 else:
-        "No"
+    "No"

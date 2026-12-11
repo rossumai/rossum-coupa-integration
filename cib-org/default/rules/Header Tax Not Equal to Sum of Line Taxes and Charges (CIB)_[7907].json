@@ -4,7 +4,7 @@
   "name": "Header Tax Not Equal to Sum of Line Taxes and Charges (CIB)",
   "description": "",
   "enabled": true,
-  "trigger_condition": "(\n  not is_empty(field.amount_total_tax_calculated)\n  and not is_empty(field.charges_total_tax_calculated)\n  and round(field.amount_total_tax_calculated, 2) != round(\n    sum([default_to(v, 0) for v in field.item_tax_calculated.all_values])\n    + field.charges_total_tax_calculated,\n    2\n  )\n)",
+  "trigger_condition": "(\n  # without line items there is nothing to add up (the totals are checked by the other amount rules)\n  field.line_items_present == 'true'\n  and not is_empty(field.amount_total_tax_calculated)\n  and not is_empty(field.line_taxes_rounded_total)\n  and round(field.amount_total_tax_calculated, 2) != field.line_taxes_rounded_total\n)",
   "actions": [
     {
       "id": "75d269ca-a671-41ae-8401-72df7a9a95c0",
@@ -13,7 +13,7 @@
       "event": "validation",
       "payload": {
         "type": "warning",
-        "content": "The tax amount calculated on the header does not match the sum of taxes on the Line Items.",
+        "content": "The Total Tax calculated on the header does not match the sum of taxes on the line items.",
         "schema_id": "amount_total_tax"
       }
     },
@@ -23,23 +23,34 @@
       "type": "add_automation_blocker",
       "event": "validation",
       "payload": {
-        "content": "The tax amount calculated on the header does not match the sum of taxes on the Line Items.",
+        "content": "The Total Tax calculated on the header does not match the sum of taxes on the line items.",
         "schema_id": "amount_total_tax"
+      }
+    },
+    {
+      "id": "03b9a313-3da7-4d01-a973-262c35668c93",
+      "enabled": true,
+      "type": "show_hide_field",
+      "event": "validation",
+      "payload": {
+        "schema_ids": [
+          "line_taxes_rounded_total"
+        ]
       }
     }
   ],
   "organization": "https://cib.rossum.app/api/v1/organizations/377932",
-  "modified_by": "https://cib.rossum.app/api/v1/users/26534",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "queues": [
     "https://cib.rossum.app/api/v1/queues/2766927",
     "https://cib.rossum.app/api/v1/queues/2841935",
     "https://cib.rossum.app/api/v1/queues/2860789",
-    "https://cib.rossum.app/api/v1/queues/2868272",
     "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
     "https://cib.rossum.app/api/v1/queues/3242608",
-    "https://cib.rossum.app/api/v1/queues/3251179",
-    "https://cib.rossum.app/api/v1/queues/3351481"
+    "https://cib.rossum.app/api/v1/queues/3251179"
   ],
   "created_at": "2026-05-26T21:33:38.211924Z"
 }

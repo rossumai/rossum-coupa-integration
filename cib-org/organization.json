@@ -9,13 +9,15 @@
     "https://cib.rossum.app/api/v1/workspaces/849460",
     "https://cib.rossum.app/api/v1/workspaces/849461",
     "https://cib.rossum.app/api/v1/workspaces/970481",
+    "https://cib.rossum.app/api/v1/workspaces/982666",
     "https://cib.rossum.app/api/v1/workspaces/949060",
     "https://cib.rossum.app/api/v1/workspaces/886214",
     "https://cib.rossum.app/api/v1/workspaces/945978"
   ],
   "users": [
+    "https://cib.rossum.app/api/v1/users/533067",
     "https://cib.rossum.app/api/v1/users/470502",
-    "https://cib.rossum.app/api/v1/users/533067"
+    "https://cib.rossum.app/api/v1/users/640426"
   ],
   "ui_settings": {},
   "metadata": {},

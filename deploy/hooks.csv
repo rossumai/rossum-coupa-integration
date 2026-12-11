@@ -5,6 +5,7 @@ Coupa E-Invoicing Status Sync - Inbox (CIB),,,,,true,false
 Coupa Master Data Import - Account Types (CIB),,,,,true,true
 Coupa Master Data Import - Addresses (CIB),,,,,true,true
 Coupa Master Data Import - Contracts (CIB),,,,,true,true
+Coupa Master Data Import - Invoices (CIB),,,,,true,true
 Coupa Master Data Import - Lookup values (CIB),,,,,true,true
 Coupa Master Data Import - Payment Terms (CIB),,,,,true,true
 Coupa Master Data Import - Purchase Order Lines (CIB),,,,,true,true

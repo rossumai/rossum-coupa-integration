@@ -1,0 +1,13 @@
+title: Coupa Document Intelligence – AP Base documentation
+description: Configuration, extraction schemas and e-invoicing of the AP Base (Coupa Integration Baseline)
+theme: jekyll-theme-primer
+# GitHub Pages turns these on by default; listed so a local build (tools/pages-preview) renders the same
+plugins:
+  - jekyll-default-layout
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-titles-from-headings
+  - jekyll-seo-tag
+relative_links:
+  enabled: true
+  collections: false

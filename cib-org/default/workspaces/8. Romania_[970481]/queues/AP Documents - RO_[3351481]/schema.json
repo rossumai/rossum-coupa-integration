@@ -119,7 +119,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "delivery_date",
-          "label": "Delivery Date",
+          "label": "Date of Supply",
           "hidden": false,
           "type": "date",
           "ui_configuration": {
@@ -152,7 +152,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "description_export",
-          "label": "Description Export",
+          "label": "Description (manual)",
           "hidden": false,
           "type": "string",
           "can_export": true,
@@ -160,7 +160,7 @@
             "type": "formula",
             "edit": "enabled"
           },
-          "formula": "# Coupa's invoice line description holds at most 1550 characters (characters, not bytes); a longer one fails the\n# export. Cut it and mark the cut instead (CD-628429).\nMAX_LENGTH = 1550\nMARKER = \" [truncated]\"\ndescription = None\nif not is_empty(field.po_line_description_match):\n    description = field.po_line_description_match\nelif not is_empty(field.header_description):\n    description = field.header_description\nif description is not None and len(str(description)) > MAX_LENGTH:\n    str(description)[:MAX_LENGTH - len(MARKER)].rstrip() + MARKER\nelse:\n    description"
+          "formula": "# Coupa's invoice line description holds at most 1550 characters (characters, not bytes); a longer one fails the\n# export: cut it and mark the cut instead. A credit note linked to an original line takes the original's description\n# (Coupa links a credit line by description, PO line and unit of measure).\nMAX_LENGTH = 1550\nMARKER = \" [truncated]\"\ndescription = None\nif field.document_type == 'credit_note' and not is_empty(field.original_line_description_match):\n    description = field.original_line_description_match\nelif not is_empty(field.po_line_description_match):\n    description = field.po_line_description_match\nelif not is_empty(field.header_description):\n    description = field.header_description\nif description is not None and len(str(description)) > MAX_LENGTH:\n    str(description)[:MAX_LENGTH - len(MARKER)].rstrip() + MARKER\nelse:\n    description"
         },
         {
           "rir_field_names": [],
@@ -246,7 +246,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "date_due",
-          "label": "Due Date",
+          "label": "Payment Due Date",
           "type": "date",
           "ui_configuration": {
             "type": "captured",
@@ -315,7 +315,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "cash_accounting_scheme_reference",
-          "label": "Cash Accounting Scheme Reference",
+          "label": "Cash Accounting Scheme",
           "hidden": false,
           "type": "string",
           "ui_configuration": {
@@ -409,8 +409,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "payment_terms_code_export",
-          "label": "Payment Terms (export)",
-          "hidden": false,
+          "label": "Payment Terms (final)",
+          "hidden": true,
           "type": "string",
           "can_export": true,
           "ui_configuration": {
@@ -428,7 +428,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "payment_terms_export",
-          "label": "Payment Terms ID (export)",
+          "label": "Payment Terms ID (final)",
           "hidden": true,
           "type": "string",
           "can_export": true,
@@ -620,26 +620,6 @@
           "score_threshold": 0.0,
           "default_value": null,
           "category": "datapoint",
-          "id": "epd_amount",
-          "label": "EPD Amount",
-          "hidden": true,
-          "type": "number",
-          "can_export": true,
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "epd_rate = None\n\nif not is_empty(field.epd_rate):\n    epd_rate = field.epd_rate\nelif not is_empty(field.epd_payment_terms_rate_match):\n    epd_rate = float(field.epd_payment_terms_rate_match)\n\nif epd_rate and not is_empty(field.amount_total):\n    round((field.amount_total / 100) * epd_rate)",
-          "format": "#,##0.#"
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
           "id": "epd_expires",
           "label": "EPD Expires In (days)",
           "hidden": true,
@@ -651,36 +631,6 @@
           },
           "formula": "epd_days = None\n\nif not is_empty(field.epd_days):\n    epd_days = int(field.epd_days)\nelif not is_empty(field.epd_payment_terms_days_match):\n    epd_days = int(field.epd_payment_terms_days_match)\n\nif epd_days and not is_empty(field.date_issue):\n    current_date = datetime.date.today()\n    discount_expiry_date = field.date_issue + datetime.timedelta(days=epd_days)\n    (discount_expiry_date - current_date).days",
           "format": "#,##0.#"
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "epd_tag",
-          "label": "EPD Tag",
-          "hidden": true,
-          "type": "enum",
-          "can_export": true,
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if default_to(field.epd_expires, -1) > 0 and not is_empty(field.epd_payment_terms_match):\n    \"discount_terms\"",
-          "options": [
-            {
-              "value": "",
-              "label": ""
-            },
-            {
-              "value": "discount_terms",
-              "label": "discount_terms"
-            }
-          ],
-          "enum_value_type": "string"
         }
       ],
       "icon": null
@@ -688,7 +638,7 @@
     {
       "category": "section",
       "id": "customer_section",
-      "label": "Customer",
+      "label": "Chart of Accounts & Bill-To",
       "children": [
         {
           "rir_field_names": [],
@@ -698,7 +648,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_name",
-          "label": "Customer Name",
+          "label": "Bill-To Name",
           "type": "string",
           "ui_configuration": {
             "type": "captured",
@@ -713,7 +663,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_address",
-          "label": "Customer Address",
+          "label": "Bill-To Address",
           "type": "string",
           "ui_configuration": {
             "type": "captured",
@@ -728,7 +678,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_tax_id",
-          "label": "Customer Tax Number",
+          "label": "Buyer Tax ID",
           "type": "string",
           "ui_configuration": {
             "type": "captured",
@@ -744,7 +694,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_tax_id_normalized",
-          "label": "Customer Tax Number (normalized)",
+          "label": "Buyer Tax ID (normalized)",
           "hidden": true,
           "type": "string",
           "ui_configuration": {
@@ -762,7 +712,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_search",
-          "label": "Customer (Search)",
+          "label": "Chart of Accounts (Search)",
           "description": "Use to manually search for Coupa Chart of Accounts.",
           "hidden": false,
           "type": "string",
@@ -781,7 +731,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_match",
-          "label": "Customer Match",
+          "label": "Chart of Accounts",
           "hidden": false,
           "type": "enum",
           "can_export": true,
@@ -801,7 +751,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_ship_to_match",
-          "label": "Customer Ship-To Match",
+          "label": "Ship-To",
           "hidden": false,
           "type": "enum",
           "ui_configuration": {
@@ -819,7 +769,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_name_match",
-          "label": "Customer Name Match",
+          "label": "Chart of Accounts Name Match",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -837,7 +787,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_primary_address_match",
-          "label": "Customer Primary Address Match",
+          "label": "Chart of Accounts Primary Address Match",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -856,7 +806,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_tax_registration_match",
-          "label": "Customer Tax Reg. Match",
+          "label": "Bill-To Tax Registration",
           "hidden": false,
           "type": "enum",
           "ui_configuration": {
@@ -875,7 +825,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_country_code_match",
-          "label": "Customer Country Code Match",
+          "label": "Chart of Accounts Country Code Match",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -893,7 +843,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_entity_country_code_match",
-          "label": "Customer Entity Country Code Match",
+          "label": "Chart of Accounts Entity Country Code Match",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -911,7 +861,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_export",
-          "label": "Customer ID (export)",
+          "label": "Chart of Accounts ID (final)",
           "hidden": true,
           "type": "string",
           "can_export": true,
@@ -930,8 +880,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "recipient_name_export",
-          "label": "Customer (export)",
-          "hidden": false,
+          "label": "Chart of Accounts (final)",
+          "hidden": true,
           "type": "string",
           "can_export": true,
           "ui_configuration": {
@@ -986,7 +936,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "sender_tax_id",
-          "label": "Supplier Tax Number",
+          "label": "Supplier Tax ID",
           "hidden": false,
           "type": "string",
           "can_export": true,
@@ -1004,7 +954,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "sender_tax_id_normalized",
-          "label": "Supplier Tax Number (normalized)",
+          "label": "Supplier Tax ID (normalized)",
           "hidden": true,
           "type": "string",
           "ui_configuration": {
@@ -1041,7 +991,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "sender_match",
-          "label": "Supplier Match",
+          "label": "Supplier",
           "hidden": false,
           "type": "enum",
           "can_export": true,
@@ -1060,44 +1010,8 @@
           "score_threshold": 0.0,
           "default_value": null,
           "category": "datapoint",
-          "id": "sender_country_code_match",
-          "label": "Supplier Country Code Match",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
           "id": "sender_payment_days_match",
           "label": "Supplier Payment Days Match",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "sender_display_name_match",
-          "label": "Supplier Disaplay Name Match",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -1127,31 +1041,13 @@
         {
           "rir_field_names": [],
           "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "sender_number_match",
-          "label": "Supplier Number Match",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
             "required": true
           },
           "score_threshold": 0.0,
           "default_value": null,
           "category": "datapoint",
           "id": "sender_export",
-          "label": "Supplier ID (export)",
+          "label": "Supplier ID (final)",
           "hidden": true,
           "type": "string",
           "can_export": true,
@@ -1159,7 +1055,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "def get_nonempty(list_of_strings):\n    for s in list_of_strings:\n        if s:\n            return s\nif field.backing_document == \"contract\" and not is_empty(field.contract_supplier_match):\n    field.contract_supplier_match\nelif any(field.item_po_line_supplier_match.all_values):\n    int(get_nonempty(field.item_po_line_supplier_match.all_values))\nelif field.po_line_supplier_match:\n    int(field.po_line_supplier_match)\nelse:\n    int(field.sender_match)"
+          "formula": "def get_nonempty(list_of_strings):\n    for s in list_of_strings:\n        if s:\n            return s\n\n\ndef coupa_id(value):\n    # Coupa's supplier id as the integer it is: a match can come as a number (169.0), which would export as\n    # \"169.0\". An empty value (no supplier matched yet) stays empty.\n    return value if is_empty(value) else int(float(value))\n\n\nif field.backing_document == \"contract\" and not is_empty(field.contract_supplier_match):\n    coupa_id(field.contract_supplier_match)\nelif any(field.item_po_line_supplier_match.all_values):\n    coupa_id(get_nonempty(field.item_po_line_supplier_match.all_values))\nelif not is_empty(field.po_line_supplier_match):\n    coupa_id(field.po_line_supplier_match)\nelse:\n    coupa_id(field.sender_match)"
         },
         {
           "rir_field_names": [],
@@ -1170,8 +1066,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "sender_name_export",
-          "label": "Supplier (export)",
-          "hidden": false,
+          "label": "Supplier (final)",
+          "hidden": true,
           "type": "string",
           "can_export": true,
           "ui_configuration": {
@@ -1298,6 +1194,429 @@
           "score_threshold": 0.0,
           "default_value": null,
           "category": "datapoint",
+          "id": "original_invoice_match",
+          "label": "Original Invoice",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "enabled"
+          },
+          "options": [],
+          "enum_value_type": "string"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_invoice_number_match",
+          "label": "Original Invoice Number (matched)",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_invoice_date_match",
+          "label": "Original Invoice Date (matched)",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_invoice_total_match",
+          "label": "Original Invoice Total (matched)",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_invoice_po_numbers",
+          "label": "Original Invoice PO Numbers",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_invoice_line_count_match",
+          "label": "Original Invoice Line Count",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_invoice_supplier_match",
+          "label": "Original Invoice Supplier",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_match",
+          "label": "Original Line",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "enabled"
+          },
+          "options": [],
+          "enum_value_type": "string"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_description_match",
+          "label": "Original Line Description",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_type_match",
+          "label": "Original Line Type",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_price_match",
+          "label": "Original Line Price",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_quantity_match",
+          "label": "Original Line Quantity",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_uom_match",
+          "label": "Original Line UOM",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "credit_type",
+          "label": "Credit Type",
+          "hidden": true,
+          "type": "string",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# A credit note without line items is exported as one line: \"quantity\" when it credits its original line in full\n# (the original's quantity and price), \"price\" for part of a linked quantity line, \"other\" without an original line.\n# Empty on invoices and when the original line is an amount line (Coupa sets theirs).\ncredit_type = ''\nif field.document_type == 'credit_note' and field.line_type != 'InvoiceAmountLine':\n    if is_empty(field.original_line_match):\n        credit_type = 'other'\n    else:\n        full = abs(float(default_to(field.original_line_quantity_match, 0)) * float(default_to(field.original_line_price_match, 0)))\n        credit_type = 'quantity' if abs(abs(default_to(field.amount_total_base_calculated, 0)) - full) <= 0.01 else 'price'\ncredit_type"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "amount_total_export",
+          "label": "Gross Total (export)",
+          "hidden": true,
+          "type": "number",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The gross total Coupa gets (supplier-total, gross-total, total-with-taxes): on a credit note with the sign of the\n# credit notes amounts setting, as its lines; else as captured\nif is_empty(field.amount_total):\n    0\nelif field.document_type == 'credit_note':\n    -abs(field.amount_total) if field.credit_notes_amounts == 'negative' else abs(field.amount_total)\nelse:\n    field.amount_total",
+          "format": "# ##0.#"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_line_po_line_match",
+          "label": "Original Line PO Line",
+          "hidden": true,
+          "type": "enum",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_date_issue_text",
+          "label": "Original Invoice Date (text)",
+          "hidden": true,
+          "type": "string",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The printed original invoice date as YYYY-MM-DD, as the original invoice match compares it\n'' if is_empty(field.original_date_issue) else str(field.original_date_issue)"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_document_id_export",
+          "label": "Original Invoice Number (export)",
+          "hidden": true,
+          "type": "string",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The original invoice number Coupa gets: the matched original's (Coupa links a credit note by number, date and\n# supplier), else the printed one\nfield.original_invoice_number_match if not is_empty(field.original_invoice_number_match) else default_to(field.original_document_id, '')"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "original_date_issue_export",
+          "label": "Original Invoice Date (export)",
+          "hidden": true,
+          "type": "string",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The original invoice date Coupa gets: the matched original's, else the printed one (YYYY-MM-DD)\nfield.original_invoice_date_match if not is_empty(field.original_invoice_date_match) else field.original_date_issue_text"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "cn_po_number",
+          "label": "Credit Note PO Number",
+          "hidden": true,
+          "type": "string",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The credit note's PO number, for the original invoice match: the header PO, else the first line's PO. \"-\" (a\n# number no invoice has) unless the document is a credit note, so the match finds nothing on invoices.\npo = ''\nif field.document_type == 'credit_note':\n    po = default_to(field.order_id_calculated, '')\n    if is_empty(po):\n        po = next((p for p in field.item_order_id_calculated.all_values if not is_empty(p)), '')\npo if not is_empty(po) else '-'"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "cn_supplier_id",
+          "label": "Credit Note Supplier ID",
+          "hidden": true,
+          "type": "number",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The supplier's Coupa id as a number, for the original invoice match; -1 (no supplier has it) unless the document is a\n# credit note with a supplier\n-1 if field.document_type != 'credit_note' or is_empty(field.sender_match) else int(float(field.sender_match))",
+          "format": "# ##0.#"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "cn_original_id",
+          "label": "Original Invoice ID",
+          "hidden": true,
+          "type": "number",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The matched original invoice's Coupa id as a number, for the original line match; -1 (no invoice has it) unless the\n# document is a credit note with a matched original\n-1 if field.document_type != 'credit_note' or is_empty(field.original_invoice_match) else int(float(field.original_invoice_match))",
+          "format": "# ##0.#"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
           "id": "credit_reason",
           "label": "Credit Reason",
           "hidden": false,
@@ -1324,6 +1643,25 @@
             "type": "manual",
             "edit": "enabled"
           }
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "credit_note_lines_polarity",
+          "label": "Credit Note Lines Polarity",
+          "hidden": true,
+          "type": "string",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# The printed polarity of the lines, worked out once for the credit-note sign rule: every line positive,\n# every line negative, or mixed. A line is negative if its total, unit price or quantity is.\nsigns = [default_to(t, 0) < 0 or default_to(p, 0) < 0 or default_to(q, 0) < 0\n         for t, p, q in zip(field.item_total_base.all_values, field.item_amount_base.all_values, field.item_quantity.all_values)]\nif not signs:\n    ''\nelif all(signs):\n    'negative'\nelif not any(signs):\n    'positive'\nelse:\n    'mixed'"
         }
       ],
       "icon": null
@@ -1331,7 +1669,7 @@
     {
       "category": "section",
       "id": "amounts_section",
-      "label": "Taxes & Amounts",
+      "label": "Totals & Taxes",
       "children": [
         {
           "rir_field_names": [],
@@ -1341,7 +1679,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "amount_total",
-          "label": "Total Amount",
+          "label": "Gross Total",
           "type": "number",
           "ui_configuration": {
             "type": "captured",
@@ -1357,7 +1695,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "amount_total_base",
-          "label": "Total Without Tax",
+          "label": "Net Total",
           "type": "number",
           "ui_configuration": {
             "type": "captured",
@@ -1373,8 +1711,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "amount_total_base_calculated",
-          "label": "Total Without Tax (calculated)",
-          "hidden": false,
+          "label": "Net Total (calculated)",
+          "hidden": true,
           "type": "number",
           "can_export": true,
           "ui_configuration": {
@@ -1392,7 +1730,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "amount_total_tax",
-          "label": "Tax Amount",
+          "label": "Total Tax",
           "hidden": false,
           "type": "number",
           "can_export": true,
@@ -1411,7 +1749,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "amount_total_tax_calculated",
-          "label": "Tax Amount (calculated)",
+          "label": "Total Tax (calculated)",
           "hidden": true,
           "type": "number",
           "can_export": true,
@@ -1419,7 +1757,27 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "tax_amount = None\nsign = field.credit_notes_amounts\n\nif is_set(field.amount_total_tax): \n    tax_amount = field.amount_total_tax\nelif is_set(field.amount_total) and is_set(field.amount_total_base):\n    tax_amount = field.amount_total - field.amount_total_base\nelif is_set(field.amount_total) and is_set(field.tax_rate_calculated):\n    tax_amount = field.amount_total - (field.amount_total / (1 + (field.tax_rate_calculated / 100)))\nelif is_set(field.amount_total_base) and is_set(field.tax_rate_calculated):\n    tax_amount = field.amount_total_base * (field.tax_rate_calculated / 100)\nelif is_set(field.amount_total):\n    tax_amount = 0\n    \nif tax_amount is not None:\n    if field.document_type == 'credit_note':\n        if sign == 'negative':\n            -abs(round(tax_amount,6))\n        else:\n            abs(round(tax_amount,6))\n    else:\n        round(tax_amount,6)",
+          "formula": "def r2(v):\n    # half-up to 2 decimals, as Coupa rounds amounts (to the currency's decimals; 2 assumed)\n    s = -1 if v < 0 else 1\n    return s * int(abs(v) * 100 + 0.5 + 1e-7) / 100\n\ntax_amount = None\nsign = field.credit_notes_amounts\n\nif is_set(field.amount_total_tax): \n    tax_amount = field.amount_total_tax\nelif is_set(field.amount_total) and is_set(field.amount_total_base):\n    tax_amount = field.amount_total - field.amount_total_base\nelif is_set(field.amount_total) and is_set(field.tax_rate_calculated):\n    tax_amount = field.amount_total - (field.amount_total / (1 + (field.tax_rate_calculated / 100)))\nelif is_set(field.amount_total_base) and is_set(field.tax_rate_calculated):\n    tax_amount = field.amount_total_base * (field.tax_rate_calculated / 100)\nelif is_set(field.amount_total):\n    tax_amount = 0\n    \nif tax_amount is not None:\n    if field.document_type == 'credit_note':\n        if sign == 'negative':\n            -abs(r2(tax_amount))\n        else:\n            abs(r2(tax_amount))\n    else:\n        r2(tax_amount)",
+          "format": "#,##0.#"
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
+          "id": "line_taxes_rounded_total",
+          "label": "Line + Charge Taxes (rounded)",
+          "hidden": true,
+          "type": "number",
+          "can_export": true,
+          "ui_configuration": {
+            "type": "formula",
+            "edit": "disabled"
+          },
+          "formula": "# the line taxes and the charge tax as Coupa adds them (each rounded); compared with the header tax\nround(sum(default_to(field.item_tax_calculated.all_values, 0)) + default_to(field.charges_total_tax_calculated, 0), 2)",
           "format": "#,##0.#"
         },
         {
@@ -1447,7 +1805,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "tax_code_match",
-          "label": "Tax Code Match",
+          "label": "Tax Code",
           "hidden": false,
           "type": "enum",
           "can_export": true,
@@ -1466,6 +1824,24 @@
           "score_threshold": 0.0,
           "default_value": null,
           "category": "datapoint",
+          "id": "tax_code_rate_match",
+          "label": "Tax Code Rate",
+          "hidden": true,
+          "type": "enum",
+          "ui_configuration": {
+            "type": "data",
+            "edit": "disabled"
+          },
+          "options": []
+        },
+        {
+          "rir_field_names": [],
+          "constraints": {
+            "required": false
+          },
+          "score_threshold": 0.0,
+          "default_value": null,
+          "category": "datapoint",
           "id": "tax_rate_calculated",
           "label": "Tax Rate (calculated)",
           "hidden": true,
@@ -1475,7 +1851,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "tax_rate = None\n\nif is_set(field.tax_rate): \n    tax_rate = field.tax_rate\nelif is_set(field.amount_total_base) and is_set(field.amount_total_tax):\n    tax_rate = (field.amount_total_tax / field.amount_total_base) * 100\nelif is_set(field.amount_total) and is_set(field.amount_total_base):\n    tax_rate = ((field.amount_total - field.amount_total_base) / field.amount_total_base) * 100\nelif is_set(field.amount_total):\n    tax_rate = 0\n   \nif tax_rate is not None: \n    round(tax_rate,1)",
+          "formula": "tax_rate = None\n\nif is_set(field.tax_rate): \n    tax_rate = field.tax_rate\nelif is_set(field.amount_total_base) and is_set(field.amount_total_tax) and field.amount_total_base != 0:\n    tax_rate = (field.amount_total_tax / field.amount_total_base) * 100\nelif is_set(field.amount_total) and is_set(field.amount_total_base) and field.amount_total_base != 0:\n    tax_rate = ((field.amount_total - field.amount_total_base) / field.amount_total_base) * 100\nelif is_set(field.amount_total):\n    tax_rate = 0\n   \n# the rate as captured or computed, not rounded (6 decimals only cut float noise); MDH - Tax Codes rounds it\n# to 1 decimal for the tax code match\nif tax_rate is not None:\n    round(tax_rate, 6)",
           "format": "#,##0.#"
         },
         {
@@ -1571,7 +1947,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "tax_amount = 0\n\nif is_set(field.charge_tax):\n    tax_amount = field.charge_tax\nelif is_set(field.charge_amount) and is_set(field.charge_tax_rate_calculated):\n    tax_amount = field.charge_amount * (field.charge_tax_rate_calculated / 100)\n\nsign = field.credit_notes_amounts\nif field.document_type == 'credit_note':\n    if sign == 'negative':  \n        -abs(tax_amount)\n    else:\n        -abs(tax_amount)\nelse:\n    tax_amount",
+                "formula": "tax_amount = 0\n\nif is_set(field.charge_tax):\n    tax_amount = field.charge_tax\nelif is_set(field.charge_amount) and is_set(field.charge_tax_rate_calculated):\n    tax_amount = field.charge_amount * (field.charge_tax_rate_calculated / 100)\n\nsign = field.credit_notes_amounts\nif field.document_type == 'credit_note':\n    if sign == 'negative':\n        -abs(tax_amount)\n    else:\n        abs(tax_amount)\nelse:\n    tax_amount",
                 "format": "#,##0.#"
               },
               {
@@ -1606,7 +1982,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "tax_rate = 0\n\nif is_set(field.charge_tax_rate):\n    tax_rate = field.charge_tax_rate\nelif is_set(field.charge_tax) and is_set(field.charge_amount) and (field.charge_amount - field.charge_tax) != 0:\n    tax_rate = (field.charge_tax / (field.charge_amount - field.charge_tax)) * 100\nelif is_set(field.tax_rate_calculated):\n    tax_rate = field.tax_rate_calculated\n\nsign = field.credit_notes_amounts\nif field.document_type == 'credit_note':\n    if sign == 'negative':\n        -abs(tax_rate)\n    else:\n        abs(tax_rate)\nelse:\n    tax_rate",
+                "formula": "tax_rate = 0\n\nif is_set(field.charge_tax_rate):\n    tax_rate = field.charge_tax_rate\nelif is_set(field.charge_tax) and is_set(field.charge_amount) and field.charge_amount != 0:\n    tax_rate = (field.charge_tax / field.charge_amount) * 100\nelif is_set(field.tax_rate_calculated):\n    tax_rate = field.tax_rate_calculated\n\n# the charge amount is net, and a rate is never signed, also on credit notes\nabs(tax_rate)",
                 "format": "#,##0.#"
               }
             ]
@@ -1651,7 +2027,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "sign = field.credit_notes_amounts\nif field.document_type == 'credit_note':\n    if sign == 'negative':\n        -abs(round(sum(field.charge_amount.all_values),6))\n    else:\n        abs(round(sum(field.charge_amount.all_values),6))\nelse:\n    round(sum(field.charge_amount.all_values),6)",
+          "formula": "def r2(v):\n    # half-up to 2 decimals, as Coupa rounds amounts (to the currency's decimals; 2 assumed)\n    s = -1 if v < 0 else 1\n    return s * int(abs(v) * 100 + 0.5 + 1e-7) / 100\n\nsign = field.credit_notes_amounts\nif field.document_type == 'credit_note':\n    if sign == 'negative':\n        -abs(r2(sum(field.charge_amount.all_values)))\n    else:\n        abs(r2(sum(field.charge_amount.all_values)))\nelse:\n    r2(sum(field.charge_amount.all_values))",
           "format": "#,##0.#"
         },
         {
@@ -1671,7 +2047,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "round(sum(field.charge_tax_calculated.all_values),6)",
+          "formula": "def r2(v):\n    # half-up to 2 decimals, as Coupa rounds amounts (to the currency's decimals; 2 assumed)\n    s = -1 if v < 0 else 1\n    return s * int(abs(v) * 100 + 0.5 + 1e-7) / 100\n\nr2(sum(field.charge_tax_calculated.all_values))",
           "format": "#,##0.#"
         },
         {
@@ -1691,7 +2067,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "if len(field.charge_tax_rate_calculated.all_values) > 0:\n    round(sum(field.charge_tax_rate_calculated.all_values) / len(field.charge_tax_rate_calculated.all_values),6)\nelse:\n    0",
+          "formula": "# The rate of the one aggregated charge sent to Coupa: amount-weighted (tax / net), never signed;\n# without charge amounts, the plain average of the rates\nnet = sum(default_to(field.charge_amount.all_values, 0))\ntax = sum(default_to(field.charge_tax_calculated.all_values, 0))\nrates = field.charge_tax_rate_calculated.all_values\nif net != 0:\n    round(abs(tax / net * 100), 6)\nelif len(rates) > 0:\n    round(abs(sum(default_to(rates, 0)) / len(rates)), 6)\nelse:\n    0",
           "format": "#,##0.#"
         },
         {
@@ -1971,14 +2347,14 @@
           "category": "datapoint",
           "id": "coupa_total_calculated",
           "label": "Coupa Total (calculated)",
-          "hidden": false,
+          "hidden": true,
           "type": "number",
           "can_export": true,
           "ui_configuration": {
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "if field.line_items_present == 'false':\n    total_amount = default_to(field.quantity_export,1) * field.price_export\n    taxes = default_to(field.amount_total_tax_calculated,0)\nelse:\n    total_amount = sum(default_to(field.item_net_total_coupa.all_values,0))\n    taxes = sum(default_to(field.item_tax_calculated.all_values,0))\n\ntaxes += field.charges_total_tax_calculated\ncharges = field.charges_net_amount_total_calculated \n\ntotal = total_amount + charges + taxes\n\nsign = field.credit_notes_amounts\nif field.document_type == 'credit_note':\n    if sign == 'negative':\n        -abs(round(total,2))\n    else:\n        abs(round(total,2))\nelse:\n    round(total,2)",
+          "formula": "def r2(v):\n    # half-up to 2 decimals, as Coupa rounds each line's net and tax (to the currency's decimals; 2 assumed)\n    s = -1 if v < 0 else 1\n    return s * int(abs(v) * 100 + 0.5 + 1e-7) / 100\n\ndef net_total(price, quantity):\n    # a line's amount as Coupa computes it: quantity x price; the price carries the line's sign (a credit note's\n    # credit and debit lines)\n    if is_empty(price):\n        return 0\n    v = r2(default_to(quantity, 1) * price)\n    return v\n\nif field.line_items_present == 'false':\n    total_amount = r2(default_to(field.quantity_export,1) * default_to(field.price_export, 0))\n    taxes = r2(default_to(field.amount_total_tax_calculated,0))\nelse:\n    total_amount = sum(net_total(p, q) for p, q in zip(field.item_price_export.all_values, field.item_quantity_export.all_values))\n    taxes = sum(default_to(field.item_tax_calculated.all_values,0))\n\ntaxes += r2(default_to(field.charges_total_tax_calculated, 0))\ncharges = r2(default_to(field.charges_net_amount_total_calculated, 0)) \n\n# every part carries its sign already (on a credit note the setting's, a debit line the other one)\nround(total_amount + charges + taxes, 2)",
           "format": "#,##0.#"
         }
       ],
@@ -2106,7 +2482,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "order_item_match",
-          "label": "PO Line Match",
+          "label": "PO Line",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -2124,8 +2500,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_currency_match",
-          "label": "PO Line Currency (Coupa)",
-          "hidden": false,
+          "label": "PO Line Currency",
+          "hidden": true,
           "type": "enum",
           "can_export": true,
           "ui_configuration": {
@@ -2144,8 +2520,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_status_match",
-          "label": "PO Line Status (Coupa)",
-          "hidden": false,
+          "label": "PO Line Status",
+          "hidden": true,
           "type": "enum",
           "ui_configuration": {
             "type": "data",
@@ -2162,7 +2538,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_uom_match",
-          "label": "PO Line UOM (Coupa)",
+          "label": "PO Line UOM",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -2170,24 +2546,6 @@
             "edit": "disabled"
           },
           "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "order_item_number_export",
-          "label": "PO Line Number Export",
-          "hidden": true,
-          "type": "string",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if not is_empty(field.order_item_match) and field.po_line_status_match in ('partially_received', 'received', 'soft_closed_for_receiving','created'):\n    field.po_line_number_match\nelse:\n    \"\""
         },
         {
           "rir_field_names": [],
@@ -2282,7 +2640,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "contract_match",
-          "label": "Contract Match",
+          "label": "Contract",
           "hidden": false,
           "type": "enum",
           "can_export": true,
@@ -2323,7 +2681,7 @@
           "category": "datapoint",
           "id": "contract_supplier_name",
           "label": "Contract Supplier Name",
-          "hidden": false,
+          "hidden": true,
           "type": "enum",
           "can_export": true,
           "ui_configuration": {
@@ -2342,7 +2700,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "contract_customer_match",
-          "label": "Contract Customer Match",
+          "label": "Contract Chart of Accounts Match",
           "hidden": true,
           "type": "enum",
           "can_export": true,
@@ -2362,8 +2720,8 @@
           "default_value": null,
           "category": "datapoint",
           "id": "contract_customer_name",
-          "label": "Contract Customer Name",
-          "hidden": false,
+          "label": "Contract Chart of Accounts Name",
+          "hidden": true,
           "type": "enum",
           "can_export": true,
           "ui_configuration": {
@@ -2383,7 +2741,7 @@
           "category": "datapoint",
           "id": "contract_status_match",
           "label": "Contract Status Match",
-          "hidden": false,
+          "hidden": true,
           "type": "enum",
           "can_export": true,
           "ui_configuration": {
@@ -2513,7 +2871,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "service_period_start_export",
-          "label": "Service Period Start Export",
+          "label": "Service Period Start (final)",
           "hidden": false,
           "type": "date",
           "can_export": true,
@@ -2533,7 +2891,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "service_period_end_export",
-          "label": "Service Period End Export",
+          "label": "Service Period End (final)",
           "hidden": false,
           "type": "date",
           "can_export": true,
@@ -2591,7 +2949,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_sp_start_date_match",
-          "label": "Service Period Start Match (Coupa)",
+          "label": "Service Period Start Match",
           "hidden": true,
           "type": "enum",
           "can_export": true,
@@ -2611,7 +2969,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_sp_end_date_match",
-          "label": "Service Period End Match (Coupa)",
+          "label": "Service Period End Match",
           "hidden": true,
           "type": "enum",
           "can_export": true,
@@ -2709,7 +3067,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_description_export",
-                "label": "Description (export)",
+                "label": "Description (manual)",
                 "hidden": false,
                 "type": "string",
                 "can_collapse": false,
@@ -2718,7 +3076,7 @@
                   "type": "formula",
                   "edit": "enabled"
                 },
-                "formula": "# Coupa's invoice line description holds at most 1550 characters (characters, not bytes); a longer one fails the\n# export. Cut it and mark the cut instead (CD-628429).\nMAX_LENGTH = 1550\nMARKER = \" [truncated]\"\ndescription = field.item_description\nif is_set(description) and len(str(description)) > MAX_LENGTH:\n    str(description)[:MAX_LENGTH - len(MARKER)].rstrip() + MARKER\nelse:\n    description"
+                "formula": "# Coupa's invoice line description holds at most 1550 characters (characters, not bytes); a longer one fails the\n# export: cut it and mark the cut instead. A credit-note line linked to an original line takes the original's\n# description (Coupa links a credit line by description, PO line and unit of measure).\nMAX_LENGTH = 1550\nMARKER = \" [truncated]\"\ndescription = field.item_description\nif field.document_type == 'credit_note' and not is_empty(field.item_original_line_description_match):\n    description = field.item_original_line_description_match\nif is_set(description) and len(str(description)) > MAX_LENGTH:\n    str(description)[:MAX_LENGTH - len(MARKER)].rstrip() + MARKER\nelse:\n    description"
               },
               {
                 "rir_field_names": [],
@@ -2769,7 +3127,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_amount_base",
-                "label": "Unit Price Net",
+                "label": "Price",
                 "type": "number",
                 "ui_configuration": {
                   "type": "captured",
@@ -2786,7 +3144,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_amount_base_calculated",
-                "label": "Unit Price Net (calculated)",
+                "label": "Price (calculated)",
                 "hidden": true,
                 "type": "number",
                 "can_collapse": false,
@@ -2795,7 +3153,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "def set_sign(v, hp, ln, lp):\n    v = v\n    if hp and lp:\n        if sign == 'negative':\n            v = -abs(v)\n    elif not hp and ln:\n        if sign == 'positive':\n            v = abs(v)\n        elif sign == 'negative':\n            v = -abs(v)\n    if hp and not ln and not lp:\n        if sign == 'negative':\n            v = -abs(v) if v >= 0 else abs(v)\n    elif not hp and lp:\n        if sign == 'positive':\n            v = -abs(v) if v >= 0 else abs(v)\n    return v\n\nsign = field.credit_notes_amounts\nhip = True if default_to(field.amount_total_base, 0) > 0 or field.amount_total > 0 else False\nv = None\naln = True\nalp = True\n\nfor row in field.line_items:\n    if default_to(row.item_amount_base,0) < 0 or default_to(row.item_quantity,0) < 0:\n        alp = False\n        break\nfor row in field.line_items:\n    if default_to(row.item_amount_base,0) >= 0 and default_to(row.item_quantity,0) >= 0:\n        aln = False\n        break\n\nif field.document_type == 'credit_note':\n    if field.item_amount_base:\n        v = set_sign(-abs(field.item_amount_base) if default_to(field.item_quantity,0) < 0 else field.item_amount_base, hip, aln, alp)\n    elif field.item_quantity_calculated != 0 and not is_empty(field.item_total_base):\n        vs = field.item_total_base / field.item_quantity_calculated\n        vs = -abs(vs) if default_to(field.item_quantity,0) < 0 else vs\n        v = set_sign(field.item_total_base / field.item_quantity_calculated, hip, aln, alp)\nelse:\n    if field.item_amount_base:\n        v = field.item_amount_base\n    elif field.item_quantity_calculated != 0 and not is_empty(field.item_total_base):\n        v = field.item_total_base / default_to(field.item_quantity_calculated, 1)\n\nv",
+                "formula": "def credit(v):\n    # credit notes: uniform lines are all credits, on mixed ones the lines with the header's sign are;\n    # a credit gets the sign of the setting (credit_notes_amounts), a debit the other one\n    s = -1 if field.credit_notes_amounts == 'negative' else 1\n    header_negative = not (default_to(field.amount_total_base, 0) > 0 or default_to(field.amount_total, 0) > 0)\n    line_negative = (default_to(field.item_total_base, 0) < 0 or default_to(field.item_amount_base, 0) < 0\n                     or default_to(field.item_quantity, 0) < 0)\n    is_credit = field.credit_note_lines_polarity != 'mixed' or line_negative == header_negative\n    return s * abs(v) if is_credit else -s * abs(v)\n\nv = None\nif field.document_type == 'credit_note':\n    if field.item_amount_base:\n        v = credit(field.item_amount_base)\n    elif not is_empty(field.item_quantity_calculated) and field.item_quantity_calculated != 0 and not is_empty(field.item_total_base):\n        v = credit(field.item_total_base / field.item_quantity_calculated)\nelse:\n    if field.item_amount_base:\n        v = field.item_amount_base\n    elif not is_empty(field.item_quantity_calculated) and field.item_quantity_calculated != 0 and not is_empty(field.item_total_base):\n        v = field.item_total_base / default_to(field.item_quantity_calculated, 1)\n\nv",
                 "format": "#,##0.#"
               },
               {
@@ -2807,7 +3165,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_total_base",
-                "label": "Line Total Net",
+                "label": "Total",
                 "type": "number",
                 "can_export": false,
                 "ui_configuration": {
@@ -2830,7 +3188,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_total_base_calculated",
-                "label": "Line Total Net (calculated)",
+                "label": "Total (calculated)",
                 "hidden": true,
                 "type": "number",
                 "can_collapse": false,
@@ -2839,7 +3197,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "def set_value_sign_line_items(value, header_is_positive, lines_all_negative, lines_all_positive):\n    value = value\n    if header_is_positive and lines_all_positive:\n        if sign == 'negative':\n            value = -abs(value)\n    elif not header_is_positive and lines_all_negative:\n        if sign == 'positive':\n            value = abs(value)\n    if header_is_positive and not lines_all_negative and not lines_all_positive:\n        if sign == 'negative':\n            value = -abs(value) if value >= 0 else abs(value)\n    elif not header_is_positive and not header_is_positive and lines_all_positive:\n        if sign == 'positive':\n            value = -abs(value) if value >= 0 else abs(value)\n    return value\n\nsign = field.credit_notes_amounts\nheader_is_positive = True if default_to(field.amount_total_base,0) > 0 or field.amount_total > 0 else False\nlines_all_negative = True\nlines_all_positive = True\nvalue = None\n\nfor row in field.line_items:\n    if default_to(row.item_total_base,0) < 0:\n        lines_all_positive = False\n        break\nfor row in field.line_items:\n    if default_to(row.item_total_base,0) >= 0:\n        lines_all_negative = False\n        break\n\nif field.document_type == 'credit_note':\n    if not is_empty(field.item_total_base):\n        value = set_value_sign_line_items(field.item_total_base, header_is_positive, lines_all_negative, lines_all_positive)\n    elif not is_empty(field.item_amount_base_calculated) and not is_empty(field.item_quantity_calculated):\n        value = set_value_sign_line_items(field.item_amount_base_calculated * field.item_quantity_calculated, header_is_positive, lines_all_negative, lines_all_positive)\nelse:\n    if not is_empty(field.item_total_base):\n        value = field.item_total_base\n    else:\n        value = field.item_amount_base_calculated * field.item_quantity_calculated\n\nvalue",
+                "formula": "def credit(v):\n    # credit notes: uniform lines are all credits, on mixed ones the lines with the header's sign are;\n    # a credit gets the sign of the setting (credit_notes_amounts), a debit the other one\n    s = -1 if field.credit_notes_amounts == 'negative' else 1\n    header_negative = not (default_to(field.amount_total_base, 0) > 0 or default_to(field.amount_total, 0) > 0)\n    line_negative = (default_to(field.item_total_base, 0) < 0 or default_to(field.item_amount_base, 0) < 0\n                     or default_to(field.item_quantity, 0) < 0)\n    is_credit = field.credit_note_lines_polarity != 'mixed' or line_negative == header_negative\n    return s * abs(v) if is_credit else -s * abs(v)\n\nvalue = None\nif field.document_type == 'credit_note':\n    if not is_empty(field.item_total_base):\n        value = credit(field.item_total_base)\n    elif not is_empty(field.item_amount_base_calculated) and not is_empty(field.item_quantity_calculated):\n        value = credit(field.item_amount_base_calculated * field.item_quantity_calculated)\nelse:\n    if not is_empty(field.item_total_base):\n        value = field.item_total_base\n    else:\n        value = (field.item_amount_base_calculated * field.item_quantity_calculated\n                 if not is_empty(field.item_amount_base_calculated) and not is_empty(field.item_quantity_calculated) else None)\n\nvalue",
                 "format": "#,##0.#"
               },
               {
@@ -2850,7 +3208,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_rate",
-                "label": "Line Tax Rate",
+                "label": "Tax Rate",
                 "type": "number",
                 "can_export": false,
                 "ui_configuration": {
@@ -2868,7 +3226,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_rate_calculated",
-                "label": "Line Tax Rate (calculated)",
+                "label": "Tax Rate (calculated)",
                 "hidden": true,
                 "type": "number",
                 "can_collapse": false,
@@ -2877,7 +3235,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "tax_rate = None\n\nif is_set(field.item_rate): \n    tax_rate = field.item_rate\nelif is_set(field.item_total_base_calculated) and is_set(field.item_tax) and field.item_total_base_calculated != 0:\n    tax_rate = field.item_tax / (field.item_total_base_calculated / 100)\nelif is_set(field.tax_rate_calculated):\n    tax_rate = field.tax_rate_calculated\n   \nif tax_rate is not None: \n    round(tax_rate,1)",
+                "formula": "tax_rate = None\n\nif is_set(field.item_rate): \n    tax_rate = field.item_rate\nelif is_set(field.item_total_base_calculated) and is_set(field.item_tax) and field.item_total_base_calculated != 0:\n    tax_rate = field.item_tax / (field.item_total_base_calculated / 100)\nelif is_set(field.tax_rate_calculated):\n    tax_rate = field.tax_rate_calculated\n   \n# the rate as captured or computed, not rounded (6 decimals only cut float noise); MDH - Tax Codes rounds it\n# to 1 decimal for the tax code match\nif tax_rate is not None:\n    round(tax_rate, 6)",
                 "format": "#,##0.#"
               },
               {
@@ -2888,7 +3246,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_tax",
-                "label": "Line Tax Amount",
+                "label": "Tax Amount",
                 "type": "number",
                 "can_export": false,
                 "ui_configuration": {
@@ -2915,7 +3273,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "def set_value_sign_line_items(value, header_is_positive, lines_all_negative, lines_all_positive):\n    value = value\n    if header_is_positive and lines_all_positive:\n        if sign == 'negative':\n            value = -abs(value)\n    elif not header_is_positive and lines_all_negative:\n        if sign == 'positive':\n            value = abs(value)\n    if header_is_positive and not lines_all_negative and not lines_all_positive:\n        if sign == 'negative':\n            value = -abs(value) if value >= 0 else abs(value)\n    return value\n\nsign = field.credit_notes_amounts\nheader_is_positive = True if default_to(field.amount_total_base,0) > 0 or field.amount_total > 0 else False\nlines_all_negative = True\nlines_all_positive = True\nvalue = None\n\nfor row in field.line_items:\n    if default_to(row.item_tax,0) < 0:\n        lines_all_positive = False\n        break\nfor row in field.line_items:\n    if default_to(row.item_tax,0) >= 0:\n        lines_all_negative = False\n        break\n\nif is_set(field.item_tax):\n    value = field.item_tax\nelif is_set(field.item_total_base_calculated) and is_set(field.item_rate_calculated):\n    value = field.item_total_base_calculated * (field.item_rate_calculated / 100)\nelse:\n    value = 0\n\n\nif field.document_type == 'credit_note':\n    value = set_value_sign_line_items(value, header_is_positive, lines_all_negative, lines_all_positive)\n\nround(value,6)",
+                "formula": "def r2(v):\n    # half-up to 2 decimals, as Coupa rounds each line's net and tax (to the currency's decimals; 2 assumed)\n    s = -1 if v < 0 else 1\n    return s * int(abs(v) * 100 + 0.5 + 1e-7) / 100\n\ndef credit(v):\n    # credit notes: uniform lines are all credits, on mixed ones the lines with the header's sign are;\n    # a credit gets the sign of the setting (credit_notes_amounts), a debit the other one\n    s = -1 if field.credit_notes_amounts == 'negative' else 1\n    header_negative = not (default_to(field.amount_total_base, 0) > 0 or default_to(field.amount_total, 0) > 0)\n    line_negative = (default_to(field.item_total_base, 0) < 0 or default_to(field.item_amount_base, 0) < 0\n                     or default_to(field.item_quantity, 0) < 0)\n    is_credit = field.credit_note_lines_polarity != 'mixed' or line_negative == header_negative\n    return s * abs(v) if is_credit else -s * abs(v)\n\nvalue = None\nif is_set(field.item_tax):\n    value = field.item_tax\nelif is_set(field.item_total_base_calculated) and is_set(field.item_rate_calculated):\n    value = field.item_total_base_calculated * (field.item_rate_calculated / 100)\nelse:\n    value = 0\n\n\nif field.document_type == 'credit_note':\n    value = credit(value)\n\nr2(value)",
                 "format": "#,##0.#"
               },
               {
@@ -2927,7 +3285,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_tax_code_match",
-                "label": "Tax Code Match",
+                "label": "Tax Code",
                 "hidden": false,
                 "type": "enum",
                 "can_collapse": false,
@@ -2938,6 +3296,24 @@
                 },
                 "options": [],
                 "enum_value_type": "number"
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_tax_code_rate_match",
+                "label": "Tax Code Rate",
+                "hidden": true,
+                "type": "enum",
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "disabled"
+                },
+                "options": []
               },
               {
                 "rir_field_names": [],
@@ -2978,24 +3354,6 @@
                 "score_threshold": 0.0,
                 "default_value": null,
                 "category": "datapoint",
-                "id": "item_order_item_number_export",
-                "label": "PO Line Number Export",
-                "hidden": true,
-                "type": "string",
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "if field.item_po_line_status_match in ('partially_received', 'received', 'soft_closed_for_receiving','created'):\n    field.item_po_line_number_match\nelse:\n    \"\""
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
                 "id": "item_order_id_calculated",
                 "label": "PO Number (calculated)",
                 "hidden": true,
@@ -3017,7 +3375,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_order_item_match",
-                "label": "PO Line Match",
+                "label": "PO Line",
                 "hidden": false,
                 "type": "enum",
                 "can_collapse": false,
@@ -3028,6 +3386,147 @@
                 },
                 "options": [],
                 "enum_value_type": "string"
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_original_line_match",
+                "label": "Original Line",
+                "hidden": false,
+                "type": "enum",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "enabled"
+                },
+                "options": [],
+                "enum_value_type": "string"
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_original_line_description_match",
+                "label": "Original Line Description",
+                "hidden": true,
+                "type": "enum",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "disabled"
+                },
+                "options": []
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_original_line_type_match",
+                "label": "Original Line Type",
+                "hidden": true,
+                "type": "enum",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "disabled"
+                },
+                "options": []
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_original_line_price_match",
+                "label": "Original Line Price",
+                "hidden": true,
+                "type": "enum",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "disabled"
+                },
+                "options": []
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_original_line_uom_match",
+                "label": "Original Line UOM",
+                "hidden": true,
+                "type": "enum",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "disabled"
+                },
+                "options": []
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_credit_type",
+                "label": "Credit Type",
+                "hidden": true,
+                "type": "string",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "formula",
+                  "edit": "disabled"
+                },
+                "formula": "# How a credit-note line credits its original line, sent as Coupa's adjustment-type: \"quantity\" (fewer units at the\n# original price), \"price\" (the original units at a lower price), \"other\" (a line without an original line, or a line\n# charged back against the credit). Empty on invoices and on amount lines (Coupa sets theirs).\ncredit_type = ''\nif field.document_type == 'credit_note' and field.item_po_line_type_match != 'OrderAmountLine':\n    credit = -1 if field.credit_notes_amounts == 'negative' else 1\n    total = default_to(field.item_total_base_calculated, 0)\n    debit = total != 0 and (total < 0) != (credit < 0)\n    if debit or is_empty(field.item_original_line_match):\n        credit_type = 'other'\n    elif abs(abs(default_to(field.item_amount_base_calculated, 0)) - abs(float(default_to(field.item_original_line_price_match, 0)))) <= 0.01:\n        credit_type = 'quantity'\n    else:\n        credit_type = 'price'\ncredit_type"
+              },
+              {
+                "rir_field_names": [],
+                "constraints": {
+                  "required": false
+                },
+                "score_threshold": 0.0,
+                "default_value": null,
+                "category": "datapoint",
+                "id": "item_original_line_po_line_match",
+                "label": "Original Line PO Line",
+                "hidden": true,
+                "type": "enum",
+                "can_collapse": false,
+                "can_export": true,
+                "ui_configuration": {
+                  "type": "data",
+                  "edit": "disabled"
+                },
+                "options": []
               },
               {
                 "rir_field_names": [],
@@ -3088,7 +3587,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_tax_description",
-                "label": "Tax Description",
+                "label": "Tax Reference",
                 "hidden": false,
                 "type": "string",
                 "ui_configuration": {
@@ -3160,26 +3659,8 @@
                 "score_threshold": 0.0,
                 "default_value": null,
                 "category": "datapoint",
-                "id": "item_order_header_ship_to_addr_match",
-                "label": "PO Header Ship-To Match",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
                 "id": "item_po_line_number_match",
-                "label": "PO Line number (Coupa)",
+                "label": "PO Line Number",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3197,7 +3678,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_type_match",
-                "label": "PO Line type (Coupa)",
+                "label": "PO Line Type",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3215,7 +3696,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_recipient_match",
-                "label": "PO Line Customer (Coupa)",
+                "label": "PO Line Chart of Accounts",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3234,7 +3715,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_recipient_name_match",
-                "label": "PO Line Customer Name (Coupa)",
+                "label": "PO Line Chart of Accounts Name",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3252,7 +3733,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_supplier_match",
-                "label": "PO Line Supplier (Coupa)",
+                "label": "PO Line Supplier",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3271,25 +3752,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_supplier_name_match",
-                "label": "PO Line Supplier Name (Coupa)",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_line_supplier_display_name_match",
-                "label": "PO Line Supplier Display Name (Coupa)",
+                "label": "PO Line Supplier Name",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3307,61 +3770,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_uom_match",
-                "label": "PO Line UOM (Coupa)",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_line_total_match",
-                "label": "PO Line Net Total (Coupa)",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_line_price_match",
-                "label": "PO Line Price (Coupa)",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_line_description_match",
-                "label": "PO Line Description (Coupa)",
+                "label": "PO Line UOM",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3379,25 +3788,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_status_match",
-                "label": "PO Line Status (Coupa)",
-                "hidden": false,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_line_quantity_match",
-                "label": "PO Line Quantity (Coupa)",
+                "label": "PO Line Status",
                 "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
@@ -3415,8 +3806,8 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_po_line_currency_match",
-                "label": "PO Line Currency (Coupa)",
-                "hidden": false,
+                "label": "PO Line Currency",
+                "hidden": true,
                 "type": "enum",
                 "ui_configuration": {
                   "type": "data",
@@ -3432,8 +3823,8 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_quantity_export",
-                "label": "Item Quantity (Coupa)",
-                "hidden": false,
+                "label": "Quantity (final)",
+                "hidden": true,
                 "type": "number",
                 "can_collapse": false,
                 "can_export": true,
@@ -3441,7 +3832,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "if  field.item_line_type == 'InvoiceQuantityLine':\n    round(field.item_quantity_calculated,6)\nelse:\n    \"\"",
+                "formula": "# Quantity lines only. On a credit note the line's sign goes on the quantity for a quantity credit and an unlinked\n# (\"other\") line, so the price stays the original's; a price credit keeps the quantity positive.\nquantity = round(field.item_quantity_calculated, 6) if not is_empty(field.item_quantity_calculated) else \"\"\nif field.item_line_type != 'InvoiceQuantityLine':\n    \"\"\nelif quantity != \"\" and field.item_credit_type in ('quantity', 'other'):\n    -abs(quantity) if default_to(field.item_total_base_calculated, 0) < 0 else abs(quantity)\nelse:\n    quantity",
                 "format": "#,##0.#"
               },
               {
@@ -3453,27 +3844,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "item_price_export",
-                "label": "Item Price (Coupa)",
-                "hidden": false,
-                "type": "number",
-                "can_collapse": false,
-                "can_export": true,
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "net_calc = field.item_amount_base_calculated\npo_l_type = field.item_po_line_type_match\n\n\nif po_l_type != 'OrderAmountLine':\n    net_calc = field.item_amount_base_calculated\nelse:\n    net_calc = field.item_total_base_calculated\n\nround(net_calc, 6)",
-                "format": "#,##0.#"
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_net_total_coupa",
-                "label": "Item Net Total (Coupa)",
+                "label": "Price (final)",
                 "hidden": true,
                 "type": "number",
                 "can_collapse": false,
@@ -3482,7 +3853,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "sign = field.credit_notes_amounts\n\nif field.document_type == 'credit_note':\n    if not is_empty(field.item_price_export):\n        if sign == 'negative':\n            -abs(default_to(field.item_quantity_export, 1) * field.item_price_export)\n        else:\n            abs(default_to(field.item_quantity_export, 1) * field.item_price_export)\nelse:\n    if not is_empty(field.item_price_export):\n        default_to(field.item_quantity_export, 1) * field.item_price_export",
+                "formula": "# The unit price Coupa gets (the line total of an amount line). On a credit note: a quantity credit gets the original\n# line's price, an unlinked (\"other\") line its own, both unsigned (the quantity carries the sign); a price credit keeps\n# the line's sign on the price.\nif field.item_po_line_type_match == 'OrderAmountLine':\n    price = field.item_total_base_calculated\nelif field.item_credit_type == 'quantity':\n    price = abs(float(field.item_original_line_price_match))\nelif field.item_credit_type == 'other':\n    price = abs(field.item_amount_base_calculated) if not is_empty(field.item_amount_base_calculated) else None\nelse:\n    price = field.item_amount_base_calculated\nround(price, 6) if not is_empty(price) else None",
                 "format": "#,##0.#"
               },
               {
@@ -3494,143 +3865,14 @@
                 "default_value": "EA",
                 "category": "datapoint",
                 "id": "item_uom_export",
-                "label": "Item UOM (Coupa)",
+                "label": "UOM (final)",
                 "hidden": true,
                 "type": "string",
                 "ui_configuration": {
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "if field.item_po_line_uom_match:\n   field.item_po_line_uom_match\nelse: \n    \"EA\""
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_description_calculated",
-                "label": "Description (calculated)",
-                "hidden": true,
-                "type": "string",
-                "can_collapse": false,
-                "can_export": true,
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "if field.po_closed == \"true\":\n    field.item_order_id_calculated\nelif is_set(field.po_line_description_match):\n    field.item_po_line_description_match\nelif is_set(field.item_description):\n    field.item_description"
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_recipient_mismatch_tag",
-                "label": "PO x Invoice Customer Mismatch Tag",
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "if field.recipient_match and field.item_po_line_recipient_match and field.recipient_match != field.item_po_line_recipient_match:\n    'recipient_mismatch'\nelse:\n    ''",
-                "options": [
-                  {
-                    "value": "",
-                    "label": "---"
-                  },
-                  {
-                    "value": "recipient_mismatch",
-                    "label": "PO x Invoice Customer Mismatch"
-                  }
-                ]
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_supplier_mismatch_tag",
-                "label": "PO x Invoice Supplier Mismatch Tag",
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "if field.sender_match and field.item_po_line_supplier_match and field.sender_match != field.item_po_line_supplier_match:\n    'supplier_mismatch'\nelse:\n    ''",
-                "options": [
-                  {
-                    "value": "",
-                    "label": "---"
-                  },
-                  {
-                    "value": "supplier_mismatch",
-                    "label": "PO x Invoice Supplier Mismatch"
-                  }
-                ]
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_inactive_po_line_tag",
-                "label": "PO Line Inactive Tag",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "if  not is_empty(field.item_order_item_match) and field.item_po_line_status_match \\\n    not in ('partially_received', 'received', 'soft_closed_for_receiving','created'):\n        \"po_line_inactive\"",
-                "options": [
-                  {
-                    "value": "",
-                    "label": "---"
-                  },
-                  {
-                    "value": "po_line_inactive",
-                    "label": "PO Line Inactive"
-                  }
-                ]
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_closed",
-                "label": "PO Closed",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "formula",
-                  "edit": "disabled"
-                },
-                "formula": "if field.item_order_header_status_match in ('soft_closed','closed', 'cancelled'):\n    \"true\"\nelse:\n    \"false\"",
-                "options": [
-                  {
-                    "value": "true",
-                    "label": "true"
-                  },
-                  {
-                    "value": "false",
-                    "label": "false"
-                  }
-                ]
+                "formula": "# A credit-note line linked to an original line takes the original's unit of measure (Coupa links by description,\n# PO line and unit of measure); else the PO line's, else EA\nif field.document_type == 'credit_note' and not is_empty(field.item_original_line_uom_match):\n    field.item_original_line_uom_match\nelif field.item_po_line_uom_match:\n    field.item_po_line_uom_match\nelse:\n    \"EA\""
               },
               {
                 "rir_field_names": [],
@@ -3649,45 +3891,7 @@
                   "type": "formula",
                   "edit": "disabled"
                 },
-                "formula": "if  field.item_po_line_type_match == 'OrderAmountLine':\n    \"InvoiceAmountLine\"\nelse:\n    \"InvoiceQuantityLine\""
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_po_line_split_billing_match",
-                "label": "PO Line Split Billing",
-                "hidden": true,
-                "type": "enum",
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "disabled"
-                },
-                "options": []
-              },
-              {
-                "rir_field_names": [],
-                "constraints": {
-                  "required": false
-                },
-                "score_threshold": 0.0,
-                "default_value": null,
-                "category": "datapoint",
-                "id": "item_order_requestor_match",
-                "label": "PO Requestor",
-                "hidden": true,
-                "type": "enum",
-                "can_export": true,
-                "ui_configuration": {
-                  "type": "data",
-                  "edit": "enabled"
-                },
-                "options": [],
-                "enum_value_type": "string"
+                "formula": "# A credit-note line linked to an original line takes the original's type; else the PO line's\nif field.document_type == 'credit_note' and not is_empty(field.item_original_line_type_match):\n    field.item_original_line_type_match\nelif field.item_po_line_type_match == 'OrderAmountLine':\n    \"InvoiceAmountLine\"\nelse:\n    \"InvoiceQuantityLine\""
               },
               {
                 "rir_field_names": [],
@@ -3774,7 +3978,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "sp_item_start_date_export",
-                "label": "Service Period Item Start Export",
+                "label": "Service Period Item Start (final)",
                 "hidden": false,
                 "type": "date",
                 "can_collapse": false,
@@ -3795,7 +3999,7 @@
                 "default_value": null,
                 "category": "datapoint",
                 "id": "sp_item_end_date_export",
-                "label": "Service Period Item End Export",
+                "label": "Service Period Item End (final)",
                 "hidden": false,
                 "type": "date",
                 "can_collapse": false,
@@ -4186,7 +4390,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "#Messages from Formulas are overwriting export results after the export. This will be moved to rules and actions after release..\n#reasons = []\n#if field.enforce_draft == 'Yes':\n#    reasons.append('Document is enforced as draft')\n#if not field.po_backed == 'true':\n#    reasons.append('Document needs valid PO backing')\n#if field.fully_tax_coded != 'true':\n#    reasons.append('Document is not fully tax coded')\n#if not is_empty(field.inv_total_issue_tag):\n#    reasons.append('Invoice total issue detected')\n#if not is_empty(field.recipient_mismatch_tag):\n#    reasons.append('Customer mismatch detected')\n#if not is_empty(field.supplier_mismatch_tag):\n#    reasons.append('Supplier mismatch detected')\n#if len(reasons) > 0:\n#    show_warning('Cannot submit for approval: ' + '; '.join(reasons), field.sf_submit_for_approval)\n\nif  (\n    field.enforce_draft == 'No' \n    and field.document_type != 'credit_note' \n    and (\n        (field.po_backed == \"true\" and field.fully_tax_coded == \"true\")\n        or field.backing_document == \"contract\")\n):\n        \"Yes\"\nelse:\n        \"No\"",
+          "formula": "# \"Yes\": the last export step submits the document for approval in Coupa; \"No\": it stays a draft. An invoice is\n# submitted when PO- or contract-backed and fully tax coded. A credit note likewise, and only when its original\n# invoice is matched and, if the original is PO-backed, every line has its original line (the credit note's one line\n# when it has no line items): Coupa releases the goods receipt only for linked lines.\ncredit_note_linked = True\nif field.document_type == 'credit_note':\n    lines_linked = (all(not is_empty(o) for o in field.item_original_line_match.all_values)\n                    if field.line_items_present == 'true' else not is_empty(field.original_line_match))\n    credit_note_linked = (not is_empty(field.original_invoice_match)\n                          and (is_empty(field.original_invoice_po_numbers) or lines_linked))\n\nif (\n    field.enforce_draft == 'No'\n    and credit_note_linked\n    and (\n        (field.po_backed == \"true\" or field.backing_document == \"contract\")\n        and field.fully_tax_coded == \"true\")\n):\n    \"Yes\"\nelse:\n    \"No\"",
           "options": [
             {
               "value": "Yes",
@@ -4222,34 +4426,6 @@
             {
               "value": "No",
               "label": "No"
-            }
-          ]
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": "rosssum_draft",
-          "category": "datapoint",
-          "id": "rossum_tag",
-          "label": "Rossum Tag",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if field.sf_submit_for_approval == 'Yes':\n    'rossum_submit'\nelse:\n    'rossum_draft'",
-          "options": [
-            {
-              "value": "rossum_draft",
-              "label": "Rossum Draft"
-            },
-            {
-              "value": "rossum_submit",
-              "label": "Rossum Submit"
             }
           ]
         },
@@ -4299,7 +4475,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "if  (is_set(field.tax_code_match) or (field.line_items_present == 'true' and all(field.item_tax_code_match.all_values))):\n        \"true\"\nelse:\n        \"false\"",
+          "formula": "if field.line_items_present == \"true\":\n    # with line items, Coupa gets each line's own tax code (the header code is not exported for them)\n    \"true\" if all(field.item_tax_code_match.all_values) else \"false\"\nelif is_set(field.tax_code_match):\n    \"true\"\nelse:\n    \"false\"",
           "options": [
             {
               "value": "true",
@@ -4374,176 +4550,8 @@
     {
       "category": "section",
       "id": "validation_tags",
-      "label": "Validation & Tags",
+      "label": "Validation",
       "children": [
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "recipient_mismatch_tag",
-          "label": "PO x Invoice Customer Mismatch Tag",
-          "type": "enum",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if any(field.item_recipient_mismatch_tag.all_values) or (field.po_line_recipient_match and field.recipient_match and field.po_line_recipient_match != field.recipient_match):\n    \"recipient_mismatch\"\nelse: \n    \"\"",
-          "options": [
-            {
-              "value": "",
-              "label": "---"
-            },
-            {
-              "value": "recipient_mismatch",
-              "label": "PO x Invoice Customer Mismatch"
-            }
-          ]
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "supplier_mismatch_tag",
-          "label": "PO x Invoice Supplier Mismatch Tag",
-          "hidden": false,
-          "type": "enum",
-          "can_export": true,
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if any(field.item_supplier_mismatch_tag.all_values) or (field.po_line_supplier_match and field.sender_match and field.po_line_supplier_match != field.sender_match):\n    \"supplier_mismatch\"\nelse: \n    \"\"",
-          "options": [
-            {
-              "value": "",
-              "label": "---"
-            },
-            {
-              "value": "supplier_mismatch",
-              "label": "PO x Invoice Supplier Mismatch"
-            }
-          ],
-          "enum_value_type": "string"
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "inactive_po_line_tag",
-          "label": "PO Line Inactive Tag",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if  not is_empty(field.order_item_match) and field.po_line_status_match \\\n    not in ('partially_received', 'received', 'soft_closed_for_receiving','created') or \\\n    any(field.item_inactive_po_line_tag.all_values):\n        \"po_line_inactive\"",
-          "options": [
-            {
-              "value": "",
-              "label": "---"
-            },
-            {
-              "value": "po_line_inactive",
-              "label": "PO Line Inactive"
-            }
-          ]
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "inv_total_issue_tag",
-          "label": "Inv. Total Issue Tag",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if abs(field.coupa_total_calculated) != abs(default_to(field.amount_total, field.coupa_total_calculated)):\n    \"inv_total_issue\"",
-          "options": [
-            {
-              "value": "",
-              "label": "---"
-            },
-            {
-              "value": "inv_total_issue",
-              "label": "Inv. Total Issue"
-            }
-          ]
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "enforced_draft_tag",
-          "label": "Enforced Draft Tag",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "if field.enforce_draft == \"Yes\":\n    \"enforced_draft\"",
-          "options": [
-            {
-              "value": "",
-              "label": "---"
-            },
-            {
-              "value": "enforced_draft",
-              "label": "enforced_draft"
-            }
-          ]
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "charges_tag",
-          "label": "Charges Tag",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": [
-            {
-              "value": "",
-              "label": "---"
-            },
-            {
-              "value": "charges",
-              "label": "charges"
-            }
-          ]
-        },
         {
           "rir_field_names": [],
           "constraints": {
@@ -4623,22 +4631,6 @@
         {
           "rir_field_names": [],
           "constraints": {
-            "required": false
-          },
-          "default_value": "False",
-          "category": "datapoint",
-          "id": "line_level_taxation",
-          "label": "Line level taxation",
-          "hidden": true,
-          "type": "string",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          }
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
             "required": true
           },
           "default_value": null,
@@ -4652,7 +4644,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "if  field.po_line_type_match == 'OrderAmountLine':\n    \"InvoiceAmountLine\"\nelse:\n    \"InvoiceQuantityLine\""
+          "formula": "# A credit note linked to an original line takes the original's type; else the PO line's\nif field.document_type == 'credit_note' and not is_empty(field.original_line_type_match):\n    field.original_line_type_match\nelif field.po_line_type_match == 'OrderAmountLine':\n    \"InvoiceAmountLine\"\nelse:\n    \"InvoiceQuantityLine\""
         },
         {
           "rir_field_names": [],
@@ -4663,7 +4655,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_type_match",
-          "label": "PO Line type (Coupa)",
+          "label": "PO Line Type",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4681,7 +4673,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_number_match",
-          "label": "PO Line number (Coupa)",
+          "label": "PO Line Number",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4699,7 +4691,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_recipient_match",
-          "label": "PO Line Customer (Coupa)",
+          "label": "PO Line Chart of Accounts",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4718,7 +4710,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_recipient_name_match",
-          "label": "PO Line Customer Name (Coupa)",
+          "label": "PO Line Chart of Accounts Name",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4736,7 +4728,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_supplier_match",
-          "label": "PO Line Supplier (Coupa)",
+          "label": "PO Line Supplier",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4755,25 +4747,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_supplier_name_match",
-          "label": "PO Line Supplier Name (Coupa)",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "po_line_supplier_display_name_match",
-          "label": "PO Line Supplier Display Name (Coupa)",
+          "label": "PO Line Supplier Name",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4791,7 +4765,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "po_line_description_match",
-          "label": "PO Line Description (Coupa)",
+          "label": "PO Line Description",
           "hidden": true,
           "type": "enum",
           "ui_configuration": {
@@ -4799,79 +4773,6 @@
             "edit": "disabled"
           },
           "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "po_line_total_match",
-          "label": "PO Line Net Total (Coupa)",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "po_line_price_match",
-          "label": "PO Line Price (Coupa)",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "po_line_quantity_match",
-          "label": "PO Line Quantity (Coupa)",
-          "hidden": true,
-          "type": "enum",
-          "ui_configuration": {
-            "type": "data",
-            "edit": "disabled"
-          },
-          "options": []
-        },
-        {
-          "rir_field_names": [],
-          "constraints": {
-            "required": false
-          },
-          "score_threshold": 0.0,
-          "default_value": null,
-          "category": "datapoint",
-          "id": "quantity_header_calculated",
-          "label": "Quantity Header (calculated)",
-          "hidden": true,
-          "type": "number",
-          "ui_configuration": {
-            "type": "formula",
-            "edit": "disabled"
-          },
-          "formula": "1",
-          "format": "#,##0.#"
         },
         {
           "rir_field_names": [],
@@ -4882,7 +4783,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "quantity_export",
-          "label": "Quantity (Coupa)",
+          "label": "Quantity (final)",
           "hidden": true,
           "type": "number",
           "can_export": true,
@@ -4890,7 +4791,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "round(field.quantity_header_calculated,6)",
+          "formula": "# A document without line items is one line of quantity 1. A credit note's: a full credit of its original line has\n# the original's quantity with the credit's sign, a price credit the original's quantity, an unlinked one 1 with the\n# credit's sign.\nsign = -1 if default_to(field.amount_total_base_calculated, 0) < 0 else 1\nquantity = abs(float(default_to(field.original_line_quantity_match, 1)))\nif field.credit_type == 'quantity':\n    sign * quantity\nelif field.credit_type == 'price':\n    quantity\nelif field.credit_type == 'other':\n    sign\nelse:\n    1",
           "format": "#,##0.#"
         },
         {
@@ -4902,7 +4803,7 @@
           "default_value": null,
           "category": "datapoint",
           "id": "price_export",
-          "label": "Price (Coupa)",
+          "label": "Price (final)",
           "hidden": true,
           "type": "number",
           "can_export": true,
@@ -4910,7 +4811,7 @@
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "round(field.amount_total_base_calculated, 6)",
+          "formula": "# The price of a document without line items: its net. A credit note's: a full credit of its original line has the\n# original's price, a price credit the credited net per original unit with the credit's sign, an unlinked one its net\n# unsigned (the quantity carries the sign).\nnet = field.amount_total_base_calculated\nif is_empty(net):\n    price = None\nelif field.credit_type == 'quantity':\n    price = abs(float(field.original_line_price_match))\nelif field.credit_type == 'price':\n    price = net / abs(float(default_to(field.original_line_quantity_match, 1)))\nelif field.credit_type == 'other':\n    price = abs(net)\nelse:\n    price = net\nround(price, 6) if not is_empty(price) else None",
           "format": "#,##0.#"
         },
         {
@@ -4922,19 +4823,19 @@
           "default_value": "EA",
           "category": "datapoint",
           "id": "uom_export",
-          "label": "Item UOM (Coupa)",
+          "label": "UOM (final)",
           "hidden": true,
           "type": "string",
           "ui_configuration": {
             "type": "formula",
             "edit": "disabled"
           },
-          "formula": "if field.po_line_uom_match:\n   field.po_line_uom_match\nelse: \n    \"EA\""
+          "formula": "# A credit note linked to an original line takes the original's unit of measure (Coupa links by description, PO line\n# and unit of measure); else the PO line's, else EA\nif field.document_type == 'credit_note' and not is_empty(field.original_line_uom_match):\n    field.original_line_uom_match\nelif field.po_line_uom_match:\n    field.po_line_uom_match\nelse:\n    \"EA\""
         }
       ],
       "icon": null
     }
   ],
   "metadata": {},
-  "modified_by": "https://cib.rossum.app/api/v1/users/146087"
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502"
 }

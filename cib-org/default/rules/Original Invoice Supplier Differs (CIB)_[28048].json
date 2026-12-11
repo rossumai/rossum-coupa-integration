@@ -1,0 +1,47 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28048",
+  "id": 28048,
+  "name": "Original Invoice Supplier Differs (CIB)",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "(\n    field.document_type == 'credit_note' and not is_empty(field.original_invoice_match) and not is_empty(field.original_invoice_supplier_match) and not is_empty(field.sender_export)\n  and int(float(field.original_invoice_supplier_match)) != int(float(field.sender_export))\n)",
+  "actions": [
+    {
+      "id": "db34e8ca-6a6f-4116-9c46-2febd6bdac52",
+      "enabled": true,
+      "type": "show_message",
+      "event": "validation",
+      "payload": {
+        "type": "warning",
+        "content": "The original invoice has another supplier than the credit note (Supplier (final)): a credit note can only be linked to an invoice of the same supplier.",
+        "schema_id": "original_invoice_match"
+      }
+    },
+    {
+      "id": "8242f8ea-306b-4aff-a939-fc1896baaf33",
+      "enabled": true,
+      "type": "add_automation_blocker",
+      "event": "validation",
+      "payload": {
+        "content": "The original invoice has another supplier than the credit note (Supplier (final)): a credit note can only be linked to an invoice of the same supplier.",
+        "schema_id": "original_invoice_match"
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/2766927",
+    "https://cib.rossum.app/api/v1/queues/2841935",
+    "https://cib.rossum.app/api/v1/queues/2860789",
+    "https://cib.rossum.app/api/v1/queues/2766928",
+    "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3242608",
+    "https://cib.rossum.app/api/v1/queues/3251179"
+  ],
+  "created_at": "2026-12-08T19:32:34.135134Z"
+}

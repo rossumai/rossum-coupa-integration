@@ -1,0 +1,155 @@
+{
+  "id": 1509666,
+  "type": "job",
+  "name": "Coupa Master Data Import - Invoices (CIB)",
+  "url": "https://cib.rossum.app/api/v1/hooks/1509666",
+  "description": "Import master data (aka datasets) from Coupa account.",
+  "settings": {
+    "credentials": {
+      "client_id": "d11672af2fb99ce6e9048a821ab649b4",
+      "base_api_url": "https://rossum-czech-coupalink.coupacloud.com/",
+      "client_scope": "core.invoice.read"
+    },
+    "import_config": {
+      "query": {
+        "fields": [
+          "id",
+          "created_at",
+          "updated_at",
+          "invoice_number",
+          "invoice_date",
+          "status",
+          "is_credit_note",
+          "original_invoice_number",
+          "original_invoice_date",
+          "total_with_taxes",
+          "gross_total",
+          "tax_amount",
+          "amount_due",
+          "paid",
+          "payment_date",
+          "payment_notes",
+          "net_due_date",
+          "discount_due_date",
+          "late_payment_penalties",
+          "pre_payment_date",
+          "payment_order_reference",
+          "payment_order_number",
+          "advance_payment_received_amount",
+          "form_of_payment",
+          "payment_method",
+          "dispute_method",
+          "date_received",
+          "payment_channel",
+          "split_payment_mechanism",
+          "means_of_payment",
+          "internal_note",
+          {
+            "custom_fields": {}
+          },
+          {
+            "dispute_reasons": []
+          },
+          {
+            "currency": [
+              "id",
+              "code",
+              "decimals"
+            ]
+          },
+          {
+            "supplier": [
+              "id",
+              "name",
+              "display_name",
+              "number"
+            ]
+          },
+          {
+            "account_type": [
+              "id",
+              "name",
+              "legal_entity_name"
+            ]
+          },
+          {
+            "invoice_lines": [
+              "id",
+              "line_num",
+              "description",
+              "type",
+              "price",
+              "quantity",
+              "total",
+              "po_number",
+              "order_header_num",
+              "order_line_num",
+              "order_line_id",
+              "adjustment_type",
+              {
+                "uom": [
+                  "id",
+                  "code"
+                ]
+              }
+            ]
+          }
+        ],
+        "order_by": "id",
+        "updated-at[gt_or_eq]": "${last_modified_date}"
+      },
+      "method": "update",
+      "id_keys": [
+        "id"
+      ],
+      "endpoint": "api/invoices",
+      "dataset_name": "invoices_test",
+      "records_per_request": 50
+    },
+    "job_run_settings": {
+      "max_run_time_s": 36000
+    }
+  },
+  "active": true,
+  "events": [
+    "invocation.scheduled",
+    "invocation.manual"
+  ],
+  "queues": [],
+  "run_after": [],
+  "integration_credentials": [],
+  "metadata": {},
+  "config": {
+    "private": true,
+    "schedule": {
+      "cron": "*/15 * * * *"
+    },
+    "app": null,
+    "payload_logging_enabled": false
+  },
+  "test": {},
+  "sideload": [],
+  "settings_schema": null,
+  "secrets_schema": {
+    "type": "object",
+    "properties": {
+      "client_secret": {
+        "type": "string",
+        "description": "Client secret"
+      }
+    },
+    "additionalProperties": {
+      "type": "string"
+    }
+  },
+  "token_owner": "https://cib.rossum.app/api/v1/users/470502",
+  "extension_source": "rossum_store",
+  "guide": "https://rossumai.atlassian.net/wiki/spaces/ET/pages/6300303379/Coupa+Master+Data+Import",
+  "read_more_url": null,
+  "extension_image_url": null,
+  "token_lifetime_s": 7200,
+  "hook_template": "https://cib.rossum.app/api/v1/hook_templates/55",
+  "created_by": "https://cib.rossum.app/api/v1/users/146087",
+  "created_at": "2026-12-08T19:23:51.570283Z",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502"
+}

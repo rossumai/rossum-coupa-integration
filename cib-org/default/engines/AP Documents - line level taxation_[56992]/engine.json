@@ -19,7 +19,8 @@
   "description": "Coupa Integration Baseline 2.0 - line-level taxation extractor. Serves the country AP queues and the e-invoicing inbox.",
   "agenda_id": "cib2_7bb0fbb1",
   "settings": {
-    "use_case": "coupa_line_level"
+    "use_case": "coupa_line_level",
+    "generation": "legacy"
   },
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "created_at": "2026-09-10T07:22:12.995212Z",
