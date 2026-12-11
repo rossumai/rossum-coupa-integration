@@ -4,7 +4,7 @@
   "name": "Total Amount Not Equal to Line Sum + Tax + Charges (CIB)",
   "description": "",
   "enabled": true,
-  "trigger_condition": "(\n  not is_empty(field.amount_total)\n  and not is_empty(field.amount_total_tax_calculated)\n  and not is_empty(field.charges_calculated)\n  and round(field.amount_total, 2) != round(\n    sum([default_to(v, 0) for v in field.item_total_base.all_values])\n    + field.amount_total_tax_calculated\n    + field.charges_calculated,\n    2\n  )\n)",
+  "trigger_condition": "# credit notes: compare the amounts with the sign Coupa gets them with (the credit notes amounts setting);\n# invoices: as captured\nCN = field.document_type == 'credit_note'\nS = -1 if field.credit_notes_amounts == 'negative' else 1\nn = lambda v: S * abs(v) if CN else v\n(\n  # without line items there is nothing to add up (the totals are checked by the other amount rules)\n  field.line_items_present == 'true'\n  and not is_empty(field.amount_total)\n  and not is_empty(field.amount_total_tax_calculated)\n  and not is_empty(field.charges_calculated)\n  and round(n(field.amount_total), 2) != round(\n    sum([c if not is_empty(t) else 0 for c, t in zip(field.item_total_base_calculated.all_values, field.item_total_base.all_values)])\n    + field.amount_total_tax_calculated\n    + field.charges_calculated,\n    2\n  )\n)",
   "actions": [
     {
       "id": "7c8f7df0-8321-4865-b7a8-58def080de7e",
@@ -13,7 +13,7 @@
       "event": "validation",
       "payload": {
         "type": "warning",
-        "content": "Total Amount on the header is not equal to the sum of Line Total Net on line items + Tax Amount + Charges.",
+        "content": "Gross Total is not equal to the sum of the line totals + Total Tax + Charges.",
         "schema_id": "amount_total"
       }
     },
@@ -23,15 +23,16 @@
       "type": "add_automation_blocker",
       "event": "validation",
       "payload": {
-        "content": "Total Amount on the header is not equal to the sum of Line Total Net on line items + Tax Amount + Charges.",
+        "content": "Gross Total is not equal to the sum of the line totals + Total Tax + Charges.",
         "schema_id": "amount_total"
       }
     }
   ],
   "organization": "https://cib.rossum.app/api/v1/organizations/377932",
-  "modified_by": "https://cib.rossum.app/api/v1/users/146087",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
     "https://cib.rossum.app/api/v1/queues/2766928"
   ],
   "created_at": "2026-05-26T21:33:37.249771Z"

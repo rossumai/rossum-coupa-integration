@@ -4,7 +4,7 @@
   "name": "Line Total Not Equal to Quantity x Unit Price (CIB)",
   "description": "",
   "enabled": true,
-  "trigger_condition": "(\n  not is_empty(field.item_total_base)\n  and not is_empty(field.item_amount_base)\n  and not is_empty(field.item_quantity)\n  and round(field.item_total_base, 2) != round(field.item_quantity * field.item_amount_base, 2)\n)",
+  "trigger_condition": "# credit notes: the minus sign may be printed on the total, the price or the quantity only, so compare without signs\nCN = field.document_type == 'credit_note'\na = lambda v: abs(v) if CN else v\n(\n  not is_empty(field.item_total_base)\n  and not is_empty(field.item_amount_base)\n  and not is_empty(field.item_quantity)\n  and round(a(field.item_total_base), 2) != round(a(field.item_quantity * field.item_amount_base), 2)\n)",
   "actions": [
     {
       "id": "1d22e456-485b-4a9c-bc7b-32ebab66ffe8",
@@ -13,7 +13,7 @@
       "event": "validation",
       "payload": {
         "type": "warning",
-        "content": "Line Total Net is not equal to Quantity \u00d7 Unit Price Net.",
+        "content": "Total is not equal to Quantity \u00d7 Price.",
         "schema_id": "item_total_base"
       }
     },
@@ -23,24 +23,25 @@
       "type": "add_automation_blocker",
       "event": "validation",
       "payload": {
-        "content": "Line Total Net is not equal to Quantity \u00d7 Unit Price Net.",
+        "content": "Total is not equal to Quantity \u00d7 Price.",
         "schema_id": "item_total_base"
       }
     }
   ],
   "organization": "https://cib.rossum.app/api/v1/organizations/377932",
-  "modified_by": "https://cib.rossum.app/api/v1/users/26534",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
     "https://cib.rossum.app/api/v1/queues/2766927",
-    "https://cib.rossum.app/api/v1/queues/2766928",
     "https://cib.rossum.app/api/v1/queues/2841935",
     "https://cib.rossum.app/api/v1/queues/2860789",
-    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/2766928",
     "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
     "https://cib.rossum.app/api/v1/queues/3242608",
-    "https://cib.rossum.app/api/v1/queues/3251179",
-    "https://cib.rossum.app/api/v1/queues/3351481"
+    "https://cib.rossum.app/api/v1/queues/3251179"
   ],
   "created_at": "2026-05-26T21:33:35.157973Z"
 }

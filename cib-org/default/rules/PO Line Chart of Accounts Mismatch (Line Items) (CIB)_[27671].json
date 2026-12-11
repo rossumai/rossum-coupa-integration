@@ -1,0 +1,47 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/27671",
+  "id": 27671,
+  "name": "PO Line Chart of Accounts Mismatch (Line Items) (CIB)",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "(\n  not is_empty(field.item_po_line_recipient_name_match)\n  and not is_empty(field.recipient_name_export)\n  and field.item_po_line_recipient_name_match != field.recipient_name_export\n)",
+  "actions": [
+    {
+      "id": "f4b3a2e3-b2a2-4527-9706-f1e4b087f1a6",
+      "enabled": true,
+      "type": "show_message",
+      "event": "validation",
+      "payload": {
+        "type": "error",
+        "content": "The chart of accounts on this PO line is different from the invoice's chart of accounts (Chart of Accounts (final)).",
+        "schema_id": "item_order_item_match"
+      }
+    },
+    {
+      "id": "8908fb92-82bb-485f-b162-df19cfa6318c",
+      "enabled": true,
+      "type": "add_automation_blocker",
+      "event": "validation",
+      "payload": {
+        "content": "The chart of accounts on this PO line is different from the invoice's chart of accounts (Chart of Accounts (final)).",
+        "schema_id": "item_order_item_match"
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/2766927",
+    "https://cib.rossum.app/api/v1/queues/2841935",
+    "https://cib.rossum.app/api/v1/queues/2860789",
+    "https://cib.rossum.app/api/v1/queues/2766928",
+    "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3242608",
+    "https://cib.rossum.app/api/v1/queues/3251179"
+  ],
+  "created_at": "2026-12-04T08:55:26.725773Z"
+}

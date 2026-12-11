@@ -1,0 +1,47 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28039",
+  "id": 28039,
+  "name": "Credit Note Exceeds Original Invoice (CIB)",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "(\n    field.document_type == 'credit_note' and not is_empty(field.original_invoice_match) and not is_empty(field.amount_total) and not is_empty(field.original_invoice_total_match)\n  and round(abs(field.amount_total), 2) > round(abs(float(field.original_invoice_total_match)), 2)\n)",
+  "actions": [
+    {
+      "id": "18ead64e-03d7-4a53-970b-1c4d44beef66",
+      "enabled": true,
+      "type": "show_message",
+      "event": "validation",
+      "payload": {
+        "type": "warning",
+        "content": "The credit note's total is higher than the original invoice's total.",
+        "schema_id": "amount_total"
+      }
+    },
+    {
+      "id": "3680f438-29f0-4106-9218-c985283cf730",
+      "enabled": true,
+      "type": "add_automation_blocker",
+      "event": "validation",
+      "payload": {
+        "content": "The credit note's total is higher than the original invoice's total.",
+        "schema_id": "amount_total"
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/2766927",
+    "https://cib.rossum.app/api/v1/queues/2841935",
+    "https://cib.rossum.app/api/v1/queues/2860789",
+    "https://cib.rossum.app/api/v1/queues/2766928",
+    "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3242608",
+    "https://cib.rossum.app/api/v1/queues/3251179"
+  ],
+  "created_at": "2026-12-08T19:32:17.364234Z"
+}

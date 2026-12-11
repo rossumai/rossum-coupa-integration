@@ -1,0 +1,47 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28043",
+  "id": 28043,
+  "name": "Credit Note Without Lines, Original With Several (CIB)",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "(\n    field.document_type == 'credit_note' and not is_empty(field.original_invoice_match) and field.line_items_present == 'false'\n  and not is_empty(field.original_invoice_line_count_match) and float(field.original_invoice_line_count_match) > 1\n)",
+  "actions": [
+    {
+      "id": "b2570d6f-c1a4-46f4-989d-f7785fa0808a",
+      "enabled": true,
+      "type": "show_message",
+      "event": "validation",
+      "payload": {
+        "type": "warning",
+        "content": "The credit note has no line items, but the original invoice has several lines: only one of them is credited. Check the original line, or capture the credit note's lines.",
+        "schema_id": "original_line_match"
+      }
+    },
+    {
+      "id": "121b1c6f-5956-4e2c-a1a1-bcabfa890c22",
+      "enabled": true,
+      "type": "add_automation_blocker",
+      "event": "validation",
+      "payload": {
+        "content": "The credit note has no line items, but the original invoice has several lines: only one of them is credited. Check the original line, or capture the credit note's lines.",
+        "schema_id": "original_line_match"
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/2766927",
+    "https://cib.rossum.app/api/v1/queues/2841935",
+    "https://cib.rossum.app/api/v1/queues/2860789",
+    "https://cib.rossum.app/api/v1/queues/2766928",
+    "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3242608",
+    "https://cib.rossum.app/api/v1/queues/3251179"
+  ],
+  "created_at": "2026-12-08T19:32:25.306310Z"
+}

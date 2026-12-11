@@ -1,0 +1,37 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28053",
+  "id": 28053,
+  "name": "Show Chart of Accounts (final) (CIB)",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "# shown only when what Coupa gets differs from what was matched on the document\n(\n  (not is_empty(field.recipient_name_match) and not is_empty(field.recipient_name_export)\n   and field.recipient_name_match != field.recipient_name_export)\n  or (any(not is_empty(c) and c != field.recipient_name_export\n       for c in field.item_po_line_recipient_name_match.all_values))\n)",
+  "actions": [
+    {
+      "id": "f6fe7102-551a-4175-992e-d85d7358d523",
+      "enabled": true,
+      "type": "show_hide_field",
+      "event": "validation",
+      "payload": {
+        "schema_ids": [
+          "recipient_name_export"
+        ]
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/2766927",
+    "https://cib.rossum.app/api/v1/queues/2841935",
+    "https://cib.rossum.app/api/v1/queues/2860789",
+    "https://cib.rossum.app/api/v1/queues/2766928",
+    "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3242608",
+    "https://cib.rossum.app/api/v1/queues/3251179"
+  ],
+  "created_at": "2026-12-08T19:32:42.732161Z"
+}

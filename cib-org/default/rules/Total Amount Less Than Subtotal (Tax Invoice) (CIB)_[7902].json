@@ -13,7 +13,7 @@
       "event": "validation",
       "payload": {
         "type": "warning",
-        "content": "Total Amount must be greater than Subtotal.",
+        "content": "Gross Total must be greater than Net Total.",
         "schema_id": "amount_total"
       }
     },
@@ -23,15 +23,16 @@
       "type": "add_automation_blocker",
       "event": "validation",
       "payload": {
-        "content": "Total Amount must be greater than Subtotal.",
+        "content": "Gross Total must be greater than Net Total.",
         "schema_id": "amount_total"
       }
     }
   ],
   "organization": "https://cib.rossum.app/api/v1/organizations/377932",
-  "modified_by": "https://cib.rossum.app/api/v1/users/146087",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
     "https://cib.rossum.app/api/v1/queues/2766928"
   ],
   "created_at": "2026-05-26T21:33:37.473610Z"

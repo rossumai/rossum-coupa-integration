@@ -1,10 +1,12 @@
-net_calc = field.item_amount_base_calculated
-po_l_type = field.item_po_line_type_match
-
-
-if po_l_type != 'OrderAmountLine':
-    net_calc = field.item_amount_base_calculated
+# The unit price Coupa gets (the line total of an amount line). On a credit note: a quantity credit gets the original
+# line's price, an unlinked ("other") line its own, both unsigned (the quantity carries the sign); a price credit keeps
+# the line's sign on the price.
+if field.item_po_line_type_match == 'OrderAmountLine':
+    price = field.item_total_base_calculated
+elif field.item_credit_type == 'quantity':
+    price = abs(float(field.item_original_line_price_match))
+elif field.item_credit_type == 'other':
+    price = abs(field.item_amount_base_calculated) if not is_empty(field.item_amount_base_calculated) else None
 else:
-    net_calc = field.item_total_base_calculated
-
-round(net_calc, 6)
+    price = field.item_amount_base_calculated
+round(price, 6) if not is_empty(price) else None

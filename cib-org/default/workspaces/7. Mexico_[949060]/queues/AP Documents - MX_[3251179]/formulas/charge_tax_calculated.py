@@ -7,9 +7,9 @@ elif is_set(field.charge_amount) and is_set(field.charge_tax_rate_calculated):
 
 sign = field.credit_notes_amounts
 if field.document_type == 'credit_note':
-    if sign == 'negative':  
+    if sign == 'negative':
         -abs(tax_amount)
     else:
-        -abs(tax_amount)
+        abs(tax_amount)
 else:
     tax_amount

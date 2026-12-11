@@ -847,12 +847,20 @@
               ]
             },
             {
-              "//": "Return all entities when nothing was found.",
+              "//": "Return the active entities (the first 100 by name) when nothing was found; the user can search by name for the others.",
               "aggregate": [
                 {
                   "$match": {
                     "active": true
                   }
+                },
+                {
+                  "$sort": {
+                    "name": 1
+                  }
+                },
+                {
+                  "$limit": 100
                 },
                 {
                   "$project": {
@@ -908,12 +916,74 @@
           "dataset": "tax_registrations_test",
           "queries": [
             {
+              "//": "The chart of accounts' registration with the document's number, compared as Coupa does (upper case, no spaces or - . / ( ) :) (CD-626853)",
               "aggregate": [
                 {
                   "$match": {
                     "active": true,
-                    "number": "{recipient_tax_id_normalized}",
-                    "owner-id": "{recipient_primary_address_match}"
+                    "owner-id": "{recipient_primary_address_match}",
+                    "owner-type": "Address"
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        {
+                          "$toUpper": {
+                            "$replaceAll": {
+                              "find": ":",
+                              "input": {
+                                "$replaceAll": {
+                                  "find": ")",
+                                  "input": {
+                                    "$replaceAll": {
+                                      "find": "(",
+                                      "input": {
+                                        "$replaceAll": {
+                                          "find": "/",
+                                          "input": {
+                                            "$replaceAll": {
+                                              "find": ".",
+                                              "input": {
+                                                "$replaceAll": {
+                                                  "find": "-",
+                                                  "input": {
+                                                    "$replaceAll": {
+                                                      "find": " ",
+                                                      "input": {
+                                                        "$ifNull": [
+                                                          "$number",
+                                                          ""
+                                                        ]
+                                                      },
+                                                      "replacement": ""
+                                                    }
+                                                  },
+                                                  "replacement": ""
+                                                }
+                                              },
+                                              "replacement": ""
+                                            }
+                                          },
+                                          "replacement": ""
+                                        }
+                                      },
+                                      "replacement": ""
+                                    }
+                                  },
+                                  "replacement": ""
+                                }
+                              },
+                              "replacement": ""
+                            }
+                          }
+                        },
+                        {
+                          "$toUpper": "{recipient_tax_id_normalized}"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
@@ -926,44 +996,13 @@
               ]
             },
             {
+              "//": "Any active registration of the chart of accounts' address (one: the one Coupa would take itself; several: the user picks). No match across other owners: Coupa refuses a number that isn't the invoice's buyer's.",
               "aggregate": [
                 {
                   "$match": {
                     "active": true,
-                    "owner-id": "{recipient_primary_address_match}"
-                  }
-                },
-                {
-                  "$project": {
-                    "id": 1,
-                    "number": 1,
-                    "country": 1
-                  }
-                }
-              ]
-            },
-            {
-              "aggregate": [
-                {
-                  "$match": {
-                    "active": true,
-                    "number": "{recipient_tax_id_normalized}"
-                  }
-                },
-                {
-                  "$project": {
-                    "id": 1,
-                    "number": 1,
-                    "country": 1
-                  }
-                }
-              ]
-            },
-            {
-              "aggregate": [
-                {
-                  "$match": {
-                    "active": true
+                    "owner-id": "{recipient_primary_address_match}",
+                    "owner-type": "Address"
                   }
                 },
                 {
@@ -1808,20 +1847,8 @@
         },
         "additional_mappings": [
           {
-            "dataset_key": "\"primary-address\".country.code || ''",
-            "target_schema_id": "sender_country_code_match"
-          },
-          {
             "dataset_key": "\"payment-term\".\"days-for-net-payment\" || ''",
             "target_schema_id": "sender_payment_days_match"
-          },
-          {
-            "dataset_key": "\"display-name\" || ''",
-            "target_schema_id": "sender_display_name_match"
-          },
-          {
-            "dataset_key": "\"number\" || ''",
-            "target_schema_id": "sender_number_match"
           },
           {
             "dataset_key": "\"name\" || ''",
@@ -1896,13 +1923,6 @@
             ],
             "dataset_key": "status",
             "target_schema_id": "item_order_header_status_match"
-          },
-          {
-            "label_keys": [
-              "ship-to-address.id"
-            ],
-            "dataset_key": "ship-to-address.id",
-            "target_schema_id": "item_order_header_ship_to_addr_match"
           },
           {
             "label_keys": [
@@ -2004,18 +2024,50 @@
           "dataset": "purchase_order_lines_test",
           "queries": [
             {
+              "//": "Service period within the PO line period; skipped (no match) when the document or the PO line has no service period (CD-631108)",
               "aggregate": [
                 {
                   "$match": {
                     "$expr": {
                       "$and": [
                         {
+                          "$ne": [
+                            {
+                              "$convert": {
+                                "to": "date",
+                                "input": "{sp_item_start_date_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
+                            },
+                            null
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$convert": {
+                                "to": "date",
+                                "input": "{sp_item_end_date_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
+                            },
+                            null
+                          ]
+                        },
+                        {
                           "$lte": [
                             {
                               "$toDate": "$period.start-date"
                             },
                             {
-                              "$toDate": "{sp_item_start_date_text}"
+                              "$convert": {
+                                "to": "date",
+                                "input": "{sp_item_start_date_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
                             }
                           ]
                         },
@@ -2025,11 +2077,30 @@
                               "$toDate": "$period.end-date"
                             },
                             {
-                              "$toDate": "{sp_item_end_date_text}"
+                              "$convert": {
+                                "to": "date",
+                                "input": "{sp_item_end_date_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
                             }
                           ]
                         }
                       ]
+                    },
+                    "period.end-date": {
+                      "$nin": [
+                        "",
+                        null
+                      ],
+                      "$exists": true
+                    },
+                    "period.start-date": {
+                      "$nin": [
+                        "",
+                        null
+                      ],
+                      "$exists": true
                     },
                     "order-header-number": "{item_order_id_calculated}"
                   }
@@ -2310,6 +2381,9 @@
                       ]
                     }
                   }
+                },
+                {
+                  "$limit": 1000
                 },
                 {
                   "$match": {
@@ -2599,11 +2673,8 @@
           "value": ""
         },
         "mapping": {
-          "label_keys": [
-            "line-num",
-            "description"
-          ],
           "dataset_key": "id",
+          "label_template": "{\"line-num\"}, {description} \u00b7 {quantity || '\u2013'} {uom.code || ''} \u00d7 {price} = {total} {currency.code} \u00b7 {status}",
           "target_schema_id": "item_order_item_match"
         },
         "result_actions": {
@@ -2642,34 +2713,6 @@
           },
           {
             "label_keys": [
-              "total"
-            ],
-            "dataset_key": "total",
-            "target_schema_id": "item_po_line_total_match"
-          },
-          {
-            "label_keys": [
-              "price"
-            ],
-            "dataset_key": "price",
-            "target_schema_id": "item_po_line_price_match"
-          },
-          {
-            "label_keys": [
-              "description"
-            ],
-            "dataset_key": "description",
-            "target_schema_id": "item_po_line_description_match"
-          },
-          {
-            "label_keys": [
-              "quantity"
-            ],
-            "dataset_key": "quantity",
-            "target_schema_id": "item_po_line_quantity_match"
-          },
-          {
-            "label_keys": [
               "status"
             ],
             "dataset_key": "status",
@@ -2695,13 +2738,6 @@
             ],
             "dataset_key": "supplier.id",
             "target_schema_id": "item_po_line_supplier_match"
-          },
-          {
-            "label_keys": [
-              "supplier.display-name"
-            ],
-            "dataset_key": "supplier.display-name",
-            "target_schema_id": "item_po_line_supplier_display_name_match"
           },
           {
             "label_keys": [
@@ -2739,18 +2775,50 @@
           "dataset": "purchase_order_lines_test",
           "queries": [
             {
+              "//": "Service period within the PO line period; skipped (no match) when the document or the PO line has no service period (CD-631108)",
               "aggregate": [
                 {
                   "$match": {
                     "$expr": {
                       "$and": [
                         {
+                          "$ne": [
+                            {
+                              "$convert": {
+                                "to": "date",
+                                "input": "{service_period_start_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
+                            },
+                            null
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$convert": {
+                                "to": "date",
+                                "input": "{service_period_end_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
+                            },
+                            null
+                          ]
+                        },
+                        {
                           "$lte": [
                             {
                               "$toDate": "$period.start-date"
                             },
                             {
-                              "$toDate": "{service_period_start_text}"
+                              "$convert": {
+                                "to": "date",
+                                "input": "{service_period_start_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
                             }
                           ]
                         },
@@ -2760,11 +2828,30 @@
                               "$toDate": "$period.end-date"
                             },
                             {
-                              "$toDate": "{service_period_end_text}"
+                              "$convert": {
+                                "to": "date",
+                                "input": "{service_period_end_text}",
+                                "onNull": null,
+                                "onError": null
+                              }
                             }
                           ]
                         }
                       ]
+                    },
+                    "period.end-date": {
+                      "$nin": [
+                        "",
+                        null
+                      ],
+                      "$exists": true
+                    },
+                    "period.start-date": {
+                      "$nin": [
+                        "",
+                        null
+                      ],
+                      "$exists": true
                     },
                     "order-header-number": "{order_id_calculated}"
                   }
@@ -3030,6 +3117,9 @@
                       ]
                     }
                   }
+                },
+                {
+                  "$limit": 1000
                 },
                 {
                   "$match": {
@@ -3321,11 +3411,8 @@
           "value": ""
         },
         "mapping": {
-          "label_keys": [
-            "line-num",
-            "description"
-          ],
           "dataset_key": "id",
+          "label_template": "{\"line-num\"}, {description} \u00b7 {quantity || '\u2013'} {uom.code || ''} \u00d7 {price} = {total} {currency.code} \u00b7 {status}",
           "target_schema_id": "order_item_match"
         },
         "result_actions": {
@@ -3364,31 +3451,10 @@
           },
           {
             "label_keys": [
-              "total"
-            ],
-            "dataset_key": "total",
-            "target_schema_id": "po_line_total_match"
-          },
-          {
-            "label_keys": [
-              "price"
-            ],
-            "dataset_key": "price",
-            "target_schema_id": "po_line_price_match"
-          },
-          {
-            "label_keys": [
               "description"
             ],
             "dataset_key": "description",
             "target_schema_id": "po_line_description_match"
-          },
-          {
-            "label_keys": [
-              "quantity"
-            ],
-            "dataset_key": "quantity",
-            "target_schema_id": "po_line_quantity_match"
           },
           {
             "label_keys": [
@@ -3417,13 +3483,6 @@
             ],
             "dataset_key": "supplier.id",
             "target_schema_id": "po_line_supplier_match"
-          },
-          {
-            "label_keys": [
-              "supplier.display-name"
-            ],
-            "dataset_key": "supplier.display-name",
-            "target_schema_id": "po_line_supplier_display_name_match"
           },
           {
             "label_keys": [
@@ -3463,18 +3522,18 @@
             {
               "aggregate": [
                 {
-                  "$addFields": {
-                    "matchedId": {
-                      "$toInt": "{order_header_ship_to_addr_match}"
-                    }
-                  }
-                },
-                {
                   "$match": {
                     "$expr": {
                       "$eq": [
                         "$id",
-                        "$matchedId"
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{order_header_ship_to_addr_match}",
+                            "onNull": null,
+                            "onError": null
+                          }
+                        }
                       ]
                     },
                     "active": true
@@ -3525,6 +3584,9 @@
                       ]
                     }
                   }
+                },
+                {
+                  "$limit": 1000
                 },
                 {
                   "$match": {
@@ -3675,15 +3737,85 @@
           "dataset": "contracts_test",
           "queries": [
             {
-              "//": "An open contract (approved or published) first: a contract number can have several versions (an amended contract keeps its number, the earlier versions become inactive).",
+              "//": "A contract Coupa accepts on an invoice line (CD-631979): published, used for buying, not an amendment or master contract (a contract-backed document has no PO), valid now (start date passed, end date not); an amended contract keeps its number, so earlier versions are skipped too.",
               "aggregate": [
                 {
                   "$match": {
+                    "type": {
+                      "$nin": [
+                        "AmendmentContract",
+                        "MasterContract"
+                      ]
+                    },
                     "number": "{contract_number_normalized}",
-                    "status": {
-                      "$in": [
-                        "approved",
-                        "published"
+                    "status": "published",
+                    "used-for-buying": true
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$or": [
+                            {
+                              "$eq": [
+                                {
+                                  "$convert": {
+                                    "to": "date",
+                                    "input": "$start-date",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                null
+                              ]
+                            },
+                            {
+                              "$lte": [
+                                {
+                                  "$convert": {
+                                    "to": "date",
+                                    "input": "$start-date",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                "$$NOW"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$or": [
+                            {
+                              "$eq": [
+                                {
+                                  "$convert": {
+                                    "to": "date",
+                                    "input": "$end-date",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                null
+                              ]
+                            },
+                            {
+                              "$gt": [
+                                {
+                                  "$convert": {
+                                    "to": "date",
+                                    "input": "$end-date",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                "$$NOW"
+                              ]
+                            }
+                          ]
+                        }
                       ]
                     }
                   }
@@ -3691,7 +3823,7 @@
               ]
             },
             {
-              "//": "No open contract with the number: any status, so the document shows the contract it references (and is not backed by it).",
+              "//": "No contract Coupa accepts with the number: any status, so the document shows the contract it references (and is not backed by it).",
               "aggregate": [
                 {
                   "$match": {
@@ -3708,7 +3840,7 @@
         },
         "mapping": {
           "dataset_key": "id",
-          "label_template": "{number} - {name} ({status})",
+          "label_template": "{number} - {name} ({status}) \u00b7 {supplier.name} \u00b7 {\"default-account\".\"account-type\".name || ''}",
           "target_schema_id": "contract_match"
         },
         "result_actions": {
@@ -3755,54 +3887,28 @@
             {
               "aggregate": [
                 {
-                  "$addFields": {
-                    "senderId": {
-                      "$toInt": "{sender_match}"
-                    },
-                    "recipientId": {
-                      "$toInt": "{recipient_match}"
-                    }
+                  "$match": {
+                    "supplier.id": "{sender_match}"
                   }
                 },
                 {
                   "$match": {
-                    "$expr": {
-                      "$and": [
-                        {
-                          "$or": [
-                            {
-                              "$eq": [
-                                "$account.account-type-id",
-                                "$recipientId"
-                              ]
-                            },
-                            {
-                              "$and": [
-                                {
-                                  "$eq": [
-                                    "$account",
-                                    null
-                                  ]
-                                },
-                                {
-                                  "$eq": [
-                                    {
-                                      "$first": "$account-allocations.account.account-type-id"
-                                    },
-                                    "$recipientId"
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "$eq": [
-                            "$supplier.id",
-                            "$senderId"
-                          ]
-                        }
-                      ]
+                    "$or": [
+                      {
+                        "account.account-type-id": "{recipient_match}"
+                      },
+                      {
+                        "account": null,
+                        "account-allocations.0.account.account-type-id": "{recipient_match}"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$group": {
+                    "_id": "$order-header-id",
+                    "order-header-number": {
+                      "$first": "$order-header-number"
                     }
                   }
                 },
@@ -3810,34 +3916,33 @@
                   "$lookup": {
                     "as": "po_header",
                     "from": "purchase_orders_test",
-                    "localField": "order-header-id",
+                    "pipeline": [
+                      {
+                        "$match": {
+                          "status": "issued"
+                        }
+                      },
+                      {
+                        "$project": {
+                          "status": 1
+                        }
+                      }
+                    ],
+                    "localField": "_id",
                     "foreignField": "id"
                   }
                 },
                 {
-                  "$unwind": {
-                    "path": "$po_header"
-                  }
-                },
-                {
-                  "$match": {
-                    "po_header.status": "issued"
-                  }
-                },
-                {
-                  "$group": {
-                    "_id": "$order-header-id",
-                    "status": {
-                      "$first": "$po_header.status"
-                    },
-                    "order-header-number": {
-                      "$first": "$order-header-number"
-                    }
-                  }
+                  "$unwind": "$po_header"
                 },
                 {
                   "$project": {
-                    "status": 1,
+                    "status": "$po_header.status",
+                    "order-header-number": 1
+                  }
+                },
+                {
+                  "$sort": {
                     "order-header-number": 1
                   }
                 }
@@ -3867,6 +3972,3042 @@
             "select": "default"
           }
         }
+      },
+      {
+        "name": "11. Original Invoice (credit notes)",
+        "source": {
+          "dataset": "invoices_test",
+          "queries": [
+            {
+              "//": "Original invoice on the credit note's PO: number + date",
+              "aggregate": [
+                {
+                  "$match": {
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    },
+                    "invoice-lines.po-number": "{cn_po_number}"
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_document_id}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_date_issue_text}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-number",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{original_document_id}"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$substrCP": [
+                                {
+                                  "$ifNull": [
+                                    "$invoice-date",
+                                    ""
+                                  ]
+                                },
+                                0,
+                                10
+                              ]
+                            },
+                            "{original_date_issue_text}"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice on the credit note's PO: number + total",
+              "aggregate": [
+                {
+                  "$match": {
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    },
+                    "invoice-lines.po-number": "{cn_po_number}"
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_document_id}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{amount_total}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-number",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{original_document_id}"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$round": [
+                                {
+                                  "$convert": {
+                                    "to": "double",
+                                    "input": "$total-with-taxes",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                2
+                              ]
+                            },
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{amount_total}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                2
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice on the credit note's PO: number",
+              "aggregate": [
+                {
+                  "$match": {
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    },
+                    "invoice-lines.po-number": "{cn_po_number}"
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_document_id}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-number",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{original_document_id}"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice on the credit note's PO: total",
+              "aggregate": [
+                {
+                  "$match": {
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    },
+                    "invoice-lines.po-number": "{cn_po_number}"
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{amount_total}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$round": [
+                                {
+                                  "$convert": {
+                                    "to": "double",
+                                    "input": "$total-with-taxes",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                2
+                              ]
+                            },
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{amount_total}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                2
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice same supplier and chart of accounts: number + date",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$supplier.id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_supplier_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    },
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{recipient_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_document_id}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_date_issue_text}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toString": "$account-type.id"
+                            },
+                            {
+                              "$toString": "{recipient_match}"
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-number",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{original_document_id}"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$substrCP": [
+                                {
+                                  "$ifNull": [
+                                    "$invoice-date",
+                                    ""
+                                  ]
+                                },
+                                0,
+                                10
+                              ]
+                            },
+                            "{original_date_issue_text}"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice same supplier and chart of accounts: number + total",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$supplier.id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_supplier_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    },
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{recipient_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_document_id}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{amount_total}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toString": "$account-type.id"
+                            },
+                            {
+                              "$toString": "{recipient_match}"
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-number",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{original_document_id}"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$round": [
+                                {
+                                  "$convert": {
+                                    "to": "double",
+                                    "input": "$total-with-taxes",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                2
+                              ]
+                            },
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{amount_total}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                2
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice same supplier and chart of accounts: number",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$supplier.id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_supplier_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    },
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{recipient_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{original_document_id}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toString": "$account-type.id"
+                            },
+                            {
+                              "$toString": "{recipient_match}"
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-number",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{original_document_id}"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original invoice same supplier and chart of accounts: total",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$supplier.id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_supplier_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    },
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{recipient_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{amount_total}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toString": "$account-type.id"
+                            },
+                            {
+                              "$toString": "{recipient_match}"
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$round": [
+                                {
+                                  "$convert": {
+                                    "to": "double",
+                                    "input": "$total-with-taxes",
+                                    "onNull": null,
+                                    "onError": null
+                                  }
+                                },
+                                2
+                              ]
+                            },
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{amount_total}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                2
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "No match: the invoices of the credit note's PO, to pick from",
+              "aggregate": [
+                {
+                  "$match": {
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    },
+                    "invoice-lines.po-number": "{cn_po_number}"
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$limit": 50
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "//": "No match: the newest 50 invoices of the supplier and chart of accounts, to pick from",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$supplier.id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_supplier_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    },
+                    "status": {
+                      "$nin": [
+                        "voided",
+                        "abandoned"
+                      ]
+                    },
+                    "is-credit-note": {
+                      "$ne": true
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{recipient_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$gt": [
+                            {
+                              "$convert": {
+                                "to": "double",
+                                "input": "$total-with-taxes",
+                                "onNull": 0,
+                                "onError": 0
+                              }
+                            },
+                            0
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toString": "$account-type.id"
+                            },
+                            {
+                              "$toString": "{recipient_match}"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "id": -1
+                  }
+                },
+                {
+                  "$limit": 50
+                },
+                {
+                  "$addFields": {
+                    "line_count": {
+                      "$size": {
+                        "$ifNull": [
+                          "$invoice-lines",
+                          []
+                        ]
+                      }
+                    },
+                    "po_numbers": {
+                      "$reduce": {
+                        "in": {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$value",
+                                ""
+                              ]
+                            },
+                            "$$this",
+                            {
+                              "$concat": [
+                                "$$value",
+                                ",",
+                                "$$this"
+                              ]
+                            }
+                          ]
+                        },
+                        "input": {
+                          "$setUnion": [
+                            {
+                              "$ifNull": [
+                                "$invoice-lines.po-number",
+                                []
+                              ]
+                            }
+                          ]
+                        },
+                        "initialValue": ""
+                      }
+                    },
+                    "original_date": {
+                      "$substrCP": [
+                        {
+                          "$ifNull": [
+                            "$invoice-date",
+                            ""
+                          ]
+                        },
+                        0,
+                        10
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "default": {
+          "label": "---",
+          "value": ""
+        },
+        "mapping": {
+          "dataset_key": "id",
+          "label_template": "{\"invoice-number\"} - {original_date} - {\"total-with-taxes\"} {currency.code} - {status}",
+          "target_schema_id": "original_invoice_match"
+        },
+        "result_actions": {
+          "no_match_found": {
+            "select": "default"
+          },
+          "one_match_found": {
+            "select": "best_match"
+          },
+          "multiple_matches_found": {
+            "select": "default"
+          }
+        },
+        "action_condition": "'{document_type}' == 'credit_note'",
+        "additional_mappings": [
+          {
+            "dataset_key": "\"invoice-number\" || ''",
+            "target_schema_id": "original_invoice_number_match"
+          },
+          {
+            "dataset_key": "original_date",
+            "target_schema_id": "original_invoice_date_match"
+          },
+          {
+            "dataset_key": "\"total-with-taxes\"",
+            "target_schema_id": "original_invoice_total_match"
+          },
+          {
+            "dataset_key": "po_numbers",
+            "target_schema_id": "original_invoice_po_numbers"
+          },
+          {
+            "dataset_key": "line_count",
+            "target_schema_id": "original_invoice_line_count_match"
+          },
+          {
+            "dataset_key": "supplier.id",
+            "target_schema_id": "original_invoice_supplier_match"
+          }
+        ]
+      },
+      {
+        "name": "12. Original Invoice Line (credit notes)",
+        "source": {
+          "dataset": "invoices_test",
+          "queries": [
+            {
+              "//": "Original line on the same PO line with the same unit price",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_amount_base}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.po-number"
+                                },
+                                "{item_order_id_calculated}"
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.order-line-num"
+                                },
+                                "{item_po_line_number_match}"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "$invoice-lines.price",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                6
+                              ]
+                            },
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{item_amount_base}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                6
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original line on the same PO line with the same description",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_description}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.po-number"
+                                },
+                                "{item_order_id_calculated}"
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.order-line-num"
+                                },
+                                "{item_po_line_number_match}"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-lines.description",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{item_description}"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            },
+            {
+              "//": "No match: the original's lines on the same PO line, to pick from",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.po-number"
+                                },
+                                "{item_order_id_calculated}"
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.order-line-num"
+                                },
+                                "{item_po_line_number_match}"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            },
+            {
+              "//": "No match: the original's lines, to pick from",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{item_po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "default": {
+          "label": "---",
+          "value": ""
+        },
+        "mapping": {
+          "dataset_key": "id",
+          "label_template": "{\"line-num\"}: {description} \u00b7 {quantity} {uom.code || ''} \u00d7 {price} = {total}",
+          "target_schema_id": "item_original_line_match"
+        },
+        "result_actions": {
+          "no_match_found": {
+            "select": "default"
+          },
+          "one_match_found": {
+            "select": "best_match"
+          },
+          "multiple_matches_found": {
+            "select": "default",
+            "message": {
+              "type": "warning",
+              "content": "Several lines of the original invoice could be the one this line credits. Select the original line."
+            }
+          }
+        },
+        "action_condition": "'{document_type}' == 'credit_note' and '{original_invoice_match}' != '' and '{item_order_id_calculated}' != ''",
+        "additional_mappings": [
+          {
+            "dataset_key": "description",
+            "target_schema_id": "item_original_line_description_match"
+          },
+          {
+            "dataset_key": "type",
+            "target_schema_id": "item_original_line_type_match"
+          },
+          {
+            "dataset_key": "price",
+            "target_schema_id": "item_original_line_price_match"
+          },
+          {
+            "dataset_key": "uom.code || ''",
+            "target_schema_id": "item_original_line_uom_match"
+          },
+          {
+            "dataset_key": "po_line",
+            "target_schema_id": "item_original_line_po_line_match"
+          }
+        ]
+      },
+      {
+        "name": "13. Original Invoice Line - Headers (credit notes)",
+        "source": {
+          "dataset": "invoices_test",
+          "queries": [
+            {
+              "//": "Original line on the document's PO line with the credit note's net as its total",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{price_export}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.po-number"
+                                },
+                                "{order_id_calculated}"
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.order-line-num"
+                                },
+                                "{po_line_number_match}"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "$invoice-lines.total",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                2
+                              ]
+                            },
+                            {
+                              "$round": [
+                                {
+                                  "$abs": {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{price_export}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  }
+                                },
+                                2
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            },
+            {
+              "//": "Original line on the document's PO line with the same description",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{description_export}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.po-number"
+                                },
+                                "{order_id_calculated}"
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.order-line-num"
+                                },
+                                "{po_line_number_match}"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": {
+                                    "$ifNull": [
+                                      "$invoice-lines.description",
+                                      ""
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "$toUpper": {
+                                "$trim": {
+                                  "input": "{description_export}"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            },
+            {
+              "//": "The original's lines on the document's PO line (its only one: selected)",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{order_id_calculated}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        },
+                        {
+                          "$ne": [
+                            {
+                              "$toString": {
+                                "$ifNull": [
+                                  "{po_line_number_match}",
+                                  ""
+                                ]
+                              }
+                            },
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.po-number"
+                                },
+                                "{order_id_calculated}"
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$toString": "$invoice-lines.order-line-num"
+                                },
+                                "{po_line_number_match}"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            },
+            {
+              "//": "The original's lines, to pick from (its only one: selected)",
+              "aggregate": [
+                {
+                  "$match": {
+                    "$expr": {
+                      "$eq": [
+                        "$id",
+                        {
+                          "$convert": {
+                            "to": "int",
+                            "input": "{cn_original_id}",
+                            "onNull": -1,
+                            "onError": -1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$unwind": "$invoice-lines"
+                },
+                {
+                  "$match": {
+                    "$expr": {
+                      "$and": [
+                        {
+                          "$eq": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$replaceRoot": {
+                    "newRoot": "$invoice-lines"
+                  }
+                },
+                {
+                  "$addFields": {
+                    "po_line": {
+                      "$concat": [
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$po-number",
+                              ""
+                            ]
+                          }
+                        },
+                        "/",
+                        {
+                          "$toString": {
+                            "$ifNull": [
+                              "$order-line-num",
+                              ""
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$sort": {
+                    "line-num": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "default": {
+          "label": "---",
+          "value": ""
+        },
+        "mapping": {
+          "dataset_key": "id",
+          "label_template": "{\"line-num\"}: {description} \u00b7 {quantity} {uom.code || ''} \u00d7 {price} = {total}",
+          "target_schema_id": "original_line_match"
+        },
+        "result_actions": {
+          "no_match_found": {
+            "select": "default"
+          },
+          "one_match_found": {
+            "select": "best_match"
+          },
+          "multiple_matches_found": {
+            "select": "default",
+            "message": {
+              "type": "warning",
+              "content": "Several lines of the original invoice could be the one this line credits. Select the original line."
+            }
+          }
+        },
+        "action_condition": "'{document_type}' == 'credit_note' and '{original_invoice_match}' != '' and '{line_items_present}' == 'false'",
+        "additional_mappings": [
+          {
+            "dataset_key": "description",
+            "target_schema_id": "original_line_description_match"
+          },
+          {
+            "dataset_key": "type",
+            "target_schema_id": "original_line_type_match"
+          },
+          {
+            "dataset_key": "price",
+            "target_schema_id": "original_line_price_match"
+          },
+          {
+            "dataset_key": "quantity",
+            "target_schema_id": "original_line_quantity_match"
+          },
+          {
+            "dataset_key": "uom.code || ''",
+            "target_schema_id": "original_line_uom_match"
+          },
+          {
+            "dataset_key": "po_line",
+            "target_schema_id": "original_line_po_line_match"
+          }
+        ]
       }
     ]
   },
@@ -3885,7 +7026,8 @@
     "https://cib.rossum.app/api/v1/queues/3013757",
     "https://cib.rossum.app/api/v1/queues/3242608",
     "https://cib.rossum.app/api/v1/queues/3251179",
-    "https://cib.rossum.app/api/v1/queues/3351481"
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3405758"
   ],
   "run_after": [],
   "integration_credentials": [],
@@ -3924,5 +7066,5 @@
   "hook_template": "https://cib.rossum.app/api/v1/hook_templates/39",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "created_at": "2026-05-26T21:33:26.791516Z",
-  "modified_by": "https://cib.rossum.app/api/v1/users/146087"
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502"
 }

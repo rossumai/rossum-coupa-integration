@@ -4,7 +4,7 @@
   "name": "Total Amount Not Equal to Subtotal + Tax + Charges (CIB)",
   "description": "",
   "enabled": true,
-  "trigger_condition": "(\n  not is_empty(field.amount_total)\n  and not is_empty(field.amount_total_base)\n  and not is_empty(field.amount_total_tax_calculated)\n  and not is_empty(field.charges_calculated)\n  and round(field.amount_total, 2) != round(\n    field.amount_total_base\n    + field.amount_total_tax_calculated\n    + field.charges_calculated,\n    2\n  )\n)",
+  "trigger_condition": "# credit notes: compare the amounts with the sign Coupa gets them with (the credit notes amounts setting);\n# invoices: as captured\nCN = field.document_type == 'credit_note'\nS = -1 if field.credit_notes_amounts == 'negative' else 1\nn = lambda v: S * abs(v) if CN else v\n(\n  not is_empty(field.amount_total)\n  and not is_empty(field.amount_total_base)\n  and not is_empty(field.amount_total_tax_calculated)\n  and not is_empty(field.charges_calculated)\n  and round(n(field.amount_total), 2) != round(\n    n(field.amount_total_base) + field.amount_total_tax_calculated + field.charges_calculated,\n    2\n  )\n)",
   "actions": [
     {
       "id": "699bc4d5-c144-4ea6-9652-fbfe6c2e728b",
@@ -13,7 +13,7 @@
       "event": "validation",
       "payload": {
         "type": "warning",
-        "content": "Total Amount is not equal to Subtotal + Tax Amount + Charges.",
+        "content": "Gross Total is not equal to Net Total + Total Tax + Charges.",
         "schema_id": "amount_total"
       }
     },
@@ -23,15 +23,16 @@
       "type": "add_automation_blocker",
       "event": "validation",
       "payload": {
-        "content": "Total Amount is not equal to Subtotal + Tax Amount + Charges.",
+        "content": "Gross Total is not equal to Net Total + Total Tax + Charges.",
         "schema_id": "amount_total"
       }
     }
   ],
   "organization": "https://cib.rossum.app/api/v1/organizations/377932",
-  "modified_by": "https://cib.rossum.app/api/v1/users/146087",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
     "https://cib.rossum.app/api/v1/queues/2766928"
   ],
   "created_at": "2026-05-26T21:33:37.168542Z"

@@ -13,7 +13,7 @@
       "event": "validation",
       "payload": {
         "type": "warning",
-        "content": "Invoice Date cannot be more than one year in the past and three months in the future.",
+        "content": "Invoice Date cannot be more than one year in the past or more than 180 days in the future.",
         "schema_id": "date_issue_manual"
       }
     },
@@ -23,24 +23,25 @@
       "type": "add_automation_blocker",
       "event": "validation",
       "payload": {
-        "content": "Invoice Date cannot be more than one year in the past and three months in the future.",
+        "content": "Invoice Date cannot be more than one year in the past or more than 180 days in the future.",
         "schema_id": "date_issue_manual"
       }
     }
   ],
   "organization": "https://cib.rossum.app/api/v1/organizations/377932",
-  "modified_by": "https://cib.rossum.app/api/v1/users/26534",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "queues": [
+    "https://cib.rossum.app/api/v1/queues/3405758",
     "https://cib.rossum.app/api/v1/queues/2766927",
-    "https://cib.rossum.app/api/v1/queues/2766928",
     "https://cib.rossum.app/api/v1/queues/2841935",
     "https://cib.rossum.app/api/v1/queues/2860789",
-    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/2766928",
     "https://cib.rossum.app/api/v1/queues/3013757",
+    "https://cib.rossum.app/api/v1/queues/2868272",
+    "https://cib.rossum.app/api/v1/queues/3351481",
     "https://cib.rossum.app/api/v1/queues/3242608",
-    "https://cib.rossum.app/api/v1/queues/3251179",
-    "https://cib.rossum.app/api/v1/queues/3351481"
+    "https://cib.rossum.app/api/v1/queues/3251179"
   ],
   "created_at": "2026-05-26T21:33:35.229413Z"
 }

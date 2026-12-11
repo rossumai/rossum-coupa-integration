@@ -31,6 +31,16 @@
                         }
                       },
                       {
+                        "$match": {
+                          "line_item.item_description": {
+                            "$nin": [
+                              "",
+                              null
+                            ]
+                          }
+                        }
+                      },
+                      {
                         "$lookup": {
                           "as": "original",
                           "from": "tax_codes_test",
@@ -48,6 +58,44 @@
                               0
                             ]
                           }
+                        }
+                      },
+                      {
+                        "$match": {
+                          "$expr": {
+                            "$in": [
+                              {
+                                "$round": [
+                                  {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{item_rate_calculated}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  },
+                                  1
+                                ]
+                              },
+                              {
+                                "$map": {
+                                  "as": "p",
+                                  "in": {
+                                    "$round": [
+                                      "$$p",
+                                      1
+                                    ]
+                                  },
+                                  "input": "$original.percentage"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "$sort": {
+                          "created_at": -1
                         }
                       },
                       {
@@ -95,8 +143,30 @@
                           "pipeline1Results": [
                             {
                               "$match": {
+                                "$expr": {
+                                  "$eq": [
+                                    {
+                                      "$round": [
+                                        "$percentage",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "$round": [
+                                        {
+                                          "$convert": {
+                                            "to": "double",
+                                            "input": "{item_rate_calculated}",
+                                            "onNull": null,
+                                            "onError": null
+                                          }
+                                        },
+                                        1
+                                      ]
+                                    }
+                                  ]
+                                },
                                 "active": true,
-                                "percentage": "{item_rate_calculated}",
                                 "country.code": "{recipient_country_code_match}"
                               }
                             }
@@ -104,8 +174,30 @@
                           "pipeline2Results": [
                             {
                               "$match": {
+                                "$expr": {
+                                  "$eq": [
+                                    {
+                                      "$round": [
+                                        "$percentage",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "$round": [
+                                        {
+                                          "$convert": {
+                                            "to": "double",
+                                            "input": "{item_rate_calculated}",
+                                            "onNull": null,
+                                            "onError": null
+                                          }
+                                        },
+                                        1
+                                      ]
+                                    }
+                                  ]
+                                },
                                 "active": true,
-                                "percentage": "{item_rate_calculated}",
                                 "country.code": "{recipient_entity_country_code_match}"
                               }
                             }
@@ -113,8 +205,30 @@
                           "pipeline3Results": [
                             {
                               "$match": {
-                                "active": true,
-                                "percentage": "{item_rate_calculated}"
+                                "$expr": {
+                                  "$eq": [
+                                    {
+                                      "$round": [
+                                        "$percentage",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "$round": [
+                                        {
+                                          "$convert": {
+                                            "to": "double",
+                                            "input": "{item_rate_calculated}",
+                                            "onNull": null,
+                                            "onError": null
+                                          }
+                                        },
+                                        1
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "active": true
                               }
                             }
                           ]
@@ -280,7 +394,16 @@
           "multiple_matches_found": {
             "select": "best_match"
           }
-        }
+        },
+        "additional_mappings": [
+          {
+            "label_keys": [
+              "percentage"
+            ],
+            "dataset_key": "percentage",
+            "target_schema_id": "item_tax_code_rate_match"
+          }
+        ]
       },
       {
         "name": "Tax Codes (headers)",
@@ -288,7 +411,7 @@
           "dataset": "tax_codes_test",
           "queries": [
             {
-              "//": "Memorized value recalled by exact matching supplier_match, recipient_match & header_description, , than union with other results",
+              "//": "Memorized value recalled by exact matching supplier_match, recipient_match & header_description (header records first, then line records whose line description equals it), at the document's rate, newest first, than union with other results",
               "aggregate": [
                 {
                   "$match": {
@@ -304,6 +427,16 @@
                           "sender_match": "{sender_match}",
                           "recipient_match": "{recipient_match}",
                           "description_export": "{description_export}"
+                        }
+                      },
+                      {
+                        "$match": {
+                          "description_export": {
+                            "$nin": [
+                              "",
+                              null
+                            ]
+                          }
                         }
                       },
                       {
@@ -324,6 +457,151 @@
                               0
                             ]
                           }
+                        }
+                      },
+                      {
+                        "$match": {
+                          "$expr": {
+                            "$in": [
+                              {
+                                "$round": [
+                                  {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{tax_rate_calculated}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  },
+                                  1
+                                ]
+                              },
+                              {
+                                "$map": {
+                                  "as": "p",
+                                  "in": {
+                                    "$round": [
+                                      "$$p",
+                                      1
+                                    ]
+                                  },
+                                  "input": "$original.percentage"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "$sort": {
+                          "created_at": -1
+                        }
+                      },
+                      {
+                        "$replaceRoot": {
+                          "newRoot": {
+                            "$mergeObjects": [
+                              {
+                                "$arrayElemAt": [
+                                  "$original",
+                                  0
+                                ]
+                              },
+                              "$$ROOT"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "$project": {
+                          "id": 1,
+                          "code": 1,
+                          "active": 1,
+                          "memorized": "True",
+                          "percentage": 1,
+                          "_sortPriority": "1"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$unionWith": {
+                    "coll": "_tax_code_memorization",
+                    "pipeline": [
+                      {
+                        "$match": {
+                          "sender_match": "{sender_match}",
+                          "recipient_match": "{recipient_match}",
+                          "line_item.item_description": "{description_export}"
+                        }
+                      },
+                      {
+                        "$match": {
+                          "line_item.item_description": {
+                            "$nin": [
+                              "",
+                              null
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "$lookup": {
+                          "as": "original",
+                          "from": "tax_codes_test",
+                          "localField": "line_item.item_tax_code_match",
+                          "foreignField": "id"
+                        }
+                      },
+                      {
+                        "$match": {
+                          "$expr": {
+                            "$gt": [
+                              {
+                                "$size": "$original"
+                              },
+                              0
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "$match": {
+                          "$expr": {
+                            "$in": [
+                              {
+                                "$round": [
+                                  {
+                                    "$convert": {
+                                      "to": "double",
+                                      "input": "{tax_rate_calculated}",
+                                      "onNull": null,
+                                      "onError": null
+                                    }
+                                  },
+                                  1
+                                ]
+                              },
+                              {
+                                "$map": {
+                                  "as": "p",
+                                  "in": {
+                                    "$round": [
+                                      "$$p",
+                                      1
+                                    ]
+                                  },
+                                  "input": "$original.percentage"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "$sort": {
+                          "created_at": -1
                         }
                       },
                       {
@@ -371,8 +649,30 @@
                           "pipeline1Results": [
                             {
                               "$match": {
+                                "$expr": {
+                                  "$eq": [
+                                    {
+                                      "$round": [
+                                        "$percentage",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "$round": [
+                                        {
+                                          "$convert": {
+                                            "to": "double",
+                                            "input": "{tax_rate_calculated}",
+                                            "onNull": null,
+                                            "onError": null
+                                          }
+                                        },
+                                        1
+                                      ]
+                                    }
+                                  ]
+                                },
                                 "active": true,
-                                "percentage": "{tax_rate_calculated}",
                                 "country.code": "{recipient_country_code_match}"
                               }
                             }
@@ -380,8 +680,30 @@
                           "pipeline2Results": [
                             {
                               "$match": {
+                                "$expr": {
+                                  "$eq": [
+                                    {
+                                      "$round": [
+                                        "$percentage",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "$round": [
+                                        {
+                                          "$convert": {
+                                            "to": "double",
+                                            "input": "{tax_rate_calculated}",
+                                            "onNull": null,
+                                            "onError": null
+                                          }
+                                        },
+                                        1
+                                      ]
+                                    }
+                                  ]
+                                },
                                 "active": true,
-                                "percentage": "{tax_rate_calculated}",
                                 "country.code": "{recipient_entity_country_code_match}"
                               }
                             }
@@ -389,8 +711,30 @@
                           "pipeline3Results": [
                             {
                               "$match": {
-                                "active": true,
-                                "percentage": "{tax_rate_calculated}"
+                                "$expr": {
+                                  "$eq": [
+                                    {
+                                      "$round": [
+                                        "$percentage",
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "$round": [
+                                        {
+                                          "$convert": {
+                                            "to": "double",
+                                            "input": "{tax_rate_calculated}",
+                                            "onNull": null,
+                                            "onError": null
+                                          }
+                                        },
+                                        1
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "active": true
                               }
                             }
                           ]
@@ -556,7 +900,16 @@
           "multiple_matches_found": {
             "select": "best_match"
           }
-        }
+        },
+        "additional_mappings": [
+          {
+            "label_keys": [
+              "percentage"
+            ],
+            "dataset_key": "percentage",
+            "target_schema_id": "tax_code_rate_match"
+          }
+        ]
       }
     ]
   },
@@ -614,5 +967,5 @@
   "hook_template": "https://cib.rossum.app/api/v1/hook_templates/39",
   "created_by": "https://cib.rossum.app/api/v1/users/146087",
   "created_at": "2026-05-26T21:33:31.769669Z",
-  "modified_by": "https://cib.rossum.app/api/v1/users/252040"
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502"
 }
