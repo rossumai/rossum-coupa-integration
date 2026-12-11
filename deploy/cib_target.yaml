@@ -52,8 +52,12 @@ workspaces:
   name: 8. Romania
   targets:
   - id: null
+- id: 982666
+  name: 9. United States
+  targets:
+  - id: null
 - id: 831207
-  name: Coupa Integration Baseline
+  name: Queue Templates
   targets:
   - id: null
 
@@ -170,9 +174,23 @@ queues:
     - id: null
   targets:
   - id: null
+- id: 3405758
+  name: AP Documents - US
+  base_path: "cib-org/default/workspaces/9. United States_[982666]"
+  ignore_deploy_warnings: true
+  schema:
+    id: 2638836
+    targets:
+    - id: null
+  inbox:
+    id: 1052225
+    targets:
+    - id: null
+  targets:
+  - id: null
 - id: 2766928
-  name: AP Documents - header level taxation
-  base_path: "cib-org/default/workspaces/Coupa Integration Baseline_[831207]"
+  name: Header level taxation template
+  base_path: "cib-org/default/workspaces/Queue Templates_[831207]"
   ignore_deploy_warnings: true
   schema:
     id: 2227070
@@ -185,8 +203,8 @@ queues:
   targets:
   - id: null
 - id: 2766927
-  name: AP Documents - line level taxation
-  base_path: "cib-org/default/workspaces/Coupa Integration Baseline_[831207]"
+  name: Line level taxation template
+  base_path: "cib-org/default/workspaces/Queue Templates_[831207]"
   ignore_deploy_warnings: true
   schema:
     id: 2227069
@@ -222,6 +240,10 @@ hooks:
   - id: null
 - id: 1341774
   name: Coupa Master Data Import - Contracts (CIB)
+  targets:
+  - id: null
+- id: 1509666
+  name: Coupa Master Data Import - Invoices (CIB)
   targets:
   - id: null
 - id: 1341766
@@ -812,6 +834,30 @@ rules:
   name: Coupa Total Mismatch (CIB)
   targets:
   - id: null
+- id: 28039
+  name: Credit Note Exceeds Original Invoice (CIB)
+  targets:
+  - id: null
+- id: 28040
+  name: Credit Note Fields (CIB)
+  targets:
+  - id: null
+- id: 28041
+  name: Credit Note PO Differs From Original (CIB)
+  targets:
+  - id: null
+- id: 28042
+  name: Credit Note Total Sign (CIB)
+  targets:
+  - id: null
+- id: 28043
+  name: Credit Note Without Lines, Original With Several (CIB)
+  targets:
+  - id: null
+- id: 28044
+  name: Credit Note Without PO, Original PO-Backed (CIB)
+  targets:
+  - id: null
 - id: 7884
   name: Currency Mismatch (No Line Items) (CIB)
   targets:
@@ -857,7 +903,7 @@ rules:
   targets:
   - id: null
 - id: 7910
-  name: Item Tax Code Required (Line Items, PO Backed) (CIB)
+  name: Item Tax Code Required (Line Items, PO or Contract Backed) (CIB)
   targets:
   - id: null
 - id: 8573
@@ -900,12 +946,52 @@ rules:
   name: Negative Amount - Not Credit Note (CIB)
   targets:
   - id: null
+- id: 28045
+  name: Original Invoice Date Differs (CIB)
+  targets:
+  - id: null
+- id: 28046
+  name: Original Invoice Not Matched (CIB)
+  targets:
+  - id: null
+- id: 28047
+  name: Original Invoice Number Differs (CIB)
+  targets:
+  - id: null
+- id: 28048
+  name: Original Invoice Supplier Differs (CIB)
+  targets:
+  - id: null
+- id: 28049
+  name: Original Line (No Line Items) (CIB)
+  targets:
+  - id: null
+- id: 28050
+  name: Original Line Missing (Line Items) (CIB)
+  targets:
+  - id: null
+- id: 28051
+  name: Original Line On Another PO Line (Line Items) (CIB)
+  targets:
+  - id: null
+- id: 28052
+  name: Original Line On Another PO Line (No Line Items) (CIB)
+  targets:
+  - id: null
+- id: 27671
+  name: PO Line Chart of Accounts Mismatch (Line Items) (CIB)
+  targets:
+  - id: null
 - id: 7873
   name: PO Line Match Required (Line Items) (CIB)
   targets:
   - id: null
 - id: 7874
   name: PO Line Match Required (No Line Items) (CIB)
+  targets:
+  - id: null
+- id: 27672
+  name: PO Line Supplier Mismatch (Line Items) (CIB)
   targets:
   - id: null
 - id: 7886
@@ -992,6 +1078,18 @@ rules:
   name: Service Period Start Before PO Start (Line Items) (CIB)
   targets:
   - id: null
+- id: 28053
+  name: Show Chart of Accounts (final) (CIB)
+  targets:
+  - id: null
+- id: 28054
+  name: Show Payment Terms (final) (CIB)
+  targets:
+  - id: null
+- id: 28055
+  name: Show Supplier (final) (CIB)
+  targets:
+  - id: null
 - id: 7913
   name: ShowHide - Hide Order Item Match (CIB)
   targets:
@@ -1009,7 +1107,7 @@ rules:
   targets:
   - id: null
 - id: 7908
-  name: Tax Code Required (No Line Items, PO Backed) (CIB)
+  name: Tax Code Required (No Line Items, PO or Contract Backed) (CIB)
   targets:
   - id: null
 - id: 7902
