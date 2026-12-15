@@ -2,7 +2,7 @@
 # original price), "price" (the original units at a lower price), "other" (a line without an original line, or a line
 # charged back against the credit). Empty on invoices and on amount lines (Coupa sets theirs).
 credit_type = ''
-if field.document_type == 'credit_note' and field.item_po_line_type_match != 'OrderAmountLine':
+if field.document_type == 'credit_note' and field.item_line_type != 'InvoiceAmountLine':
     credit = -1 if field.credit_notes_amounts == 'negative' else 1
     total = default_to(field.item_total_base_calculated, 0)
     debit = total != 0 and (total < 0) != (credit < 0)

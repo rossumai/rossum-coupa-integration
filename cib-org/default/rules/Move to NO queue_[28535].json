@@ -1,0 +1,27 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28535",
+  "id": 28535,
+  "name": "Move to NO queue",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "field.source_country == 'NO'",
+  "actions": [
+    {
+      "id": "f5e481dc-9d6c-469a-9cf6-2ae4b484a224",
+      "enabled": true,
+      "type": "change_queue",
+      "event": "annotation_confirmed",
+      "payload": {
+        "queue": "https://cib.rossum.app/api/v1/queues/3415247",
+        "reimport": true
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/2860788"
+  ],
+  "created_at": "2026-12-14T14:44:20.393478Z"
+}

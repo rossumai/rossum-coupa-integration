@@ -1,0 +1,27 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28533",
+  "id": 28533,
+  "name": "Move to AE queue",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "field.source_country == 'AE'",
+  "actions": [
+    {
+      "id": "681a78e3-cdeb-4d1e-a402-256d4db6085e",
+      "enabled": true,
+      "type": "change_queue",
+      "event": "annotation_confirmed",
+      "payload": {
+        "queue": "https://cib.rossum.app/api/v1/queues/3415514",
+        "reimport": true
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/2860788"
+  ],
+  "created_at": "2026-12-14T14:44:20.144424Z"
+}

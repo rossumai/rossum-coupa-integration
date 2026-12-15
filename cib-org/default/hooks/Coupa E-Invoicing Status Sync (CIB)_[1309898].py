@@ -63,9 +63,9 @@ import requests
 
 REQUEST_TIMEOUT_S = 30
 
-# Rossum annotation status -> what to send to Coupa. Defaults follow the
-# "Rossum - InvoiceDocumentProcessor statuses mapping" table in the design
-# document. Override the whole map via settings.status_map.
+# Rossum annotation status -> what to send to Coupa: the statuses Coupa
+# expects for an e-invoice that Rossum processes. Override the whole map via
+# settings.status_map.
 #   external_status     value for the Coupa "external_status" column
 #   status              Coupa-side status, sent only for the unsuccessful
 #                       outcomes; omitted otherwise so Coupa keeps its own
@@ -165,8 +165,8 @@ def sync_status(payload: dict, annotation: dict, status: str, mapping: dict) -> 
     )
 
     if response.status_code == 404:
-        # Confirmed with Coupa: once a record has been given an invoice_id it is
-        # no longer "awaiting Rossum enrichment" and every further PUT returns
+        # Once a record has been given an invoice_id, Coupa no longer expects
+        # updates from Rossum for it and answers every further PUT with
         # 404. Any transition after the export is therefore expected to land
         # here. Log it and stop -- retrying would never succeed.
         logging.warning(

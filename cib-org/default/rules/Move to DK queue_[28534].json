@@ -1,0 +1,27 @@
+{
+  "url": "https://cib.rossum.app/api/v1/rules/28534",
+  "id": 28534,
+  "name": "Move to DK queue",
+  "description": "",
+  "enabled": true,
+  "trigger_condition": "field.source_country == 'DK'",
+  "actions": [
+    {
+      "id": "733bbc8a-2858-42de-83d7-bd574d971064",
+      "enabled": true,
+      "type": "change_queue",
+      "event": "annotation_confirmed",
+      "payload": {
+        "queue": "https://cib.rossum.app/api/v1/queues/3415263",
+        "reimport": true
+      }
+    }
+  ],
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/2860788"
+  ],
+  "created_at": "2026-12-14T14:44:20.273307Z"
+}

@@ -20,65 +20,67 @@ secrets_file: deploy_secrets/cib_target_secrets.json
 deploy_state_file: deploy_states/cib_target.json
 
 workspaces:
-- id: 849460
-  name: 1. Inbox
-  targets:
-  - id: null
 - id: 849461
-  name: 2. Belgium
+  name: Belgium
   targets:
   - id: null
-- id: 845565
-  name: 3. Poland
+- id: 984910
+  name: Denmark
   targets:
   - id: null
 - id: 850952
-  name: 4. France
+  name: France
   targets:
   - id: null
 - id: 886214
-  name: 5. Germany
+  name: Germany
+  targets:
+  - id: null
+- id: 849460
+  name: Inbox
   targets:
   - id: null
 - id: 945978
-  name: 6. Italy
+  name: Italy
   targets:
   - id: null
 - id: 949060
-  name: 7. Mexico
+  name: Mexico
   targets:
   - id: null
-- id: 970481
-  name: 8. Romania
+- id: 984909
+  name: Norway
   targets:
   - id: null
-- id: 982666
-  name: 9. United States
+- id: 845565
+  name: Poland
   targets:
   - id: null
 - id: 831207
   name: Queue Templates
   targets:
   - id: null
-
-queues:
-- id: 2860788
-  name: E-invoicing Inbox
-  base_path: "cib-org/default/workspaces/1. Inbox_[849460]"
-  ignore_deploy_warnings: true
-  schema:
-    id: 2289203
-    targets:
-    - id: null
-  inbox:
-    id: 929654
-    targets:
-    - id: null
+- id: 970481
+  name: Romania
   targets:
   - id: null
+- id: 984904
+  name: Serbia
+  targets:
+  - id: null
+- id: 984985
+  name: United Arab Emirates
+  targets:
+  - id: null
+- id: 982666
+  name: United States
+  targets:
+  - id: null
+
+queues:
 - id: 2860789
   name: AP Documents - BE
-  base_path: "cib-org/default/workspaces/2. Belgium_[849461]"
+  base_path: "cib-org/default/workspaces/Belgium_[849461]"
   ignore_deploy_warnings: true
   schema:
     id: 2289204
@@ -90,23 +92,23 @@ queues:
     - id: null
   targets:
   - id: null
-- id: 2841935
-  name: AP Documents - PL
-  base_path: "cib-org/default/workspaces/3. Poland_[845565]"
+- id: 3415263
+  name: AP Documents - DK
+  base_path: "cib-org/default/workspaces/Denmark_[984910]"
   ignore_deploy_warnings: true
   schema:
-    id: 2276573
+    id: 2644881
     targets:
     - id: null
   inbox:
-    id: 925889
+    id: 1053760
     targets:
     - id: null
   targets:
   - id: null
 - id: 2868272
   name: AP Documents - FR
-  base_path: "cib-org/default/workspaces/4. France_[850952]"
+  base_path: "cib-org/default/workspaces/France_[850952]"
   ignore_deploy_warnings: true
   schema:
     id: 2294172
@@ -120,7 +122,7 @@ queues:
   - id: null
 - id: 3013757
   name: AP Documents - DE
-  base_path: "cib-org/default/workspaces/5. Germany_[886214]"
+  base_path: "cib-org/default/workspaces/Germany_[886214]"
   ignore_deploy_warnings: true
   schema:
     id: 2383971
@@ -132,9 +134,23 @@ queues:
     - id: null
   targets:
   - id: null
+- id: 2860788
+  name: E-invoicing Inbox
+  base_path: "cib-org/default/workspaces/Inbox_[849460]"
+  ignore_deploy_warnings: true
+  schema:
+    id: 2289203
+    targets:
+    - id: null
+  inbox:
+    id: 929654
+    targets:
+    - id: null
+  targets:
+  - id: null
 - id: 3242608
   name: AP Documents - IT
-  base_path: "cib-org/default/workspaces/6. Italy_[945978]"
+  base_path: "cib-org/default/workspaces/Italy_[945978]"
   ignore_deploy_warnings: true
   schema:
     id: 2532986
@@ -148,7 +164,7 @@ queues:
   - id: null
 - id: 3251179
   name: AP Documents - MX
-  base_path: "cib-org/default/workspaces/7. Mexico_[949060]"
+  base_path: "cib-org/default/workspaces/Mexico_[949060]"
   ignore_deploy_warnings: true
   schema:
     id: 2537803
@@ -160,30 +176,30 @@ queues:
     - id: null
   targets:
   - id: null
-- id: 3351481
-  name: AP Documents - RO
-  base_path: "cib-org/default/workspaces/8. Romania_[970481]"
+- id: 3415247
+  name: AP Documents - NO
+  base_path: "cib-org/default/workspaces/Norway_[984909]"
   ignore_deploy_warnings: true
   schema:
-    id: 2603636
+    id: 2644865
     targets:
     - id: null
   inbox:
-    id: 1043330
+    id: 1053759
     targets:
     - id: null
   targets:
   - id: null
-- id: 3405758
-  name: AP Documents - US
-  base_path: "cib-org/default/workspaces/9. United States_[982666]"
+- id: 2841935
+  name: AP Documents - PL
+  base_path: "cib-org/default/workspaces/Poland_[845565]"
   ignore_deploy_warnings: true
   schema:
-    id: 2638836
+    id: 2276573
     targets:
     - id: null
   inbox:
-    id: 1052225
+    id: 925889
     targets:
     - id: null
   targets:
@@ -212,6 +228,62 @@ queues:
     - id: null
   inbox:
     id: 911328
+    targets:
+    - id: null
+  targets:
+  - id: null
+- id: 3351481
+  name: AP Documents - RO
+  base_path: "cib-org/default/workspaces/Romania_[970481]"
+  ignore_deploy_warnings: true
+  schema:
+    id: 2603636
+    targets:
+    - id: null
+  inbox:
+    id: 1043330
+    targets:
+    - id: null
+  targets:
+  - id: null
+- id: 3415175
+  name: AP Documents - RS
+  base_path: "cib-org/default/workspaces/Serbia_[984904]"
+  ignore_deploy_warnings: true
+  schema:
+    id: 2644829
+    targets:
+    - id: null
+  inbox:
+    id: 1053742
+    targets:
+    - id: null
+  targets:
+  - id: null
+- id: 3415514
+  name: AP Documents - AE
+  base_path: "cib-org/default/workspaces/United Arab Emirates_[984985]"
+  ignore_deploy_warnings: true
+  schema:
+    id: 2645050
+    targets:
+    - id: null
+  inbox:
+    id: 1053814
+    targets:
+    - id: null
+  targets:
+  - id: null
+- id: 3405758
+  name: AP Documents - US
+  base_path: "cib-org/default/workspaces/United States_[982666]"
+  ignore_deploy_warnings: true
+  schema:
+    id: 2638836
+    targets:
+    - id: null
+  inbox:
+    id: 1052225
     targets:
     - id: null
   targets:
@@ -608,6 +680,10 @@ engines:
     name: delivery_date
     targets:
     - id: null
+  - id: 3188938
+    name: delivery_number
+    targets:
+    - id: null
   - id: 2915702
     name: document_id
     targets:
@@ -634,6 +710,10 @@ engines:
     - id: null
   - id: 2915706
     name: iban
+    targets:
+    - id: null
+  - id: 3188939
+    name: invoice_from_address_json
     targets:
     - id: null
   - id: 2915707
@@ -792,6 +872,10 @@ engines:
     name: service_period_item_start
     targets:
     - id: null
+  - id: 3188940
+    name: ship_from_address_json
+    targets:
+    - id: null
   - id: 2915742
     name: source_country
     targets:
@@ -914,12 +998,20 @@ rules:
   name: Line Total Not Equal to Quantity x Unit Price (CIB)
   targets:
   - id: null
+- id: 28533
+  name: Move to AE queue
+  targets:
+  - id: null
 - id: 8733
   name: Move to BE queue
   targets:
   - id: null
 - id: 11887
   name: Move to DE queue
+  targets:
+  - id: null
+- id: 28534
+  name: Move to DK queue
   targets:
   - id: null
 - id: 8740
@@ -934,12 +1026,20 @@ rules:
   name: Move to MX queue
   targets:
   - id: null
+- id: 28535
+  name: Move to NO queue
+  targets:
+  - id: null
 - id: 8732
   name: Move to PL queue
   targets:
   - id: null
 - id: 26513
   name: Move to RO queue
+  targets:
+  - id: null
+- id: 28536
+  name: Move to RS queue
   targets:
   - id: null
 - id: 7870

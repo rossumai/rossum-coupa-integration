@@ -17,8 +17,10 @@ if field.document_type == 'credit_note':
 else:
     if not is_empty(field.item_total_base):
         value = field.item_total_base
-    else:
-        value = (field.item_amount_base_calculated * field.item_quantity_calculated
-                 if not is_empty(field.item_amount_base_calculated) and not is_empty(field.item_quantity_calculated) else None)
+    elif not is_empty(field.item_amount_base_calculated) and not is_empty(field.item_quantity_calculated):
+        # unit price x quantity, negative when the captured price or quantity is (e.g. returned deposits)
+        value = abs(field.item_amount_base_calculated * field.item_quantity_calculated)
+        if default_to(field.item_amount_base, 0) < 0 or default_to(field.item_quantity, 0) < 0:
+            value = -value
 
 value
