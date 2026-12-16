@@ -44,8 +44,8 @@ The baseline uses predefined document extraction schemas (see subpages for detai
 The baseline ships a family of schemas rather than a single one:
 
 - **Line-level taxation** and **header-level taxation** — the two generic schemas, selected according to the customer's taxation model. They are kept in the **Queue Templates** workspace as the queues **Line level taxation template** and **Header level taxation template**: the templates to copy when a new queue is added.
-- **Country schemas** — one per supported e-invoicing country (Belgium, Poland, France, Germany, Italy, Mexico, Romania: the queues **AP Documents - BE** … **AP Documents - RO**), derived from the line level taxation template and extended with what that market requires. See [AP Base Country Extraction Schemas](country-extraction-schemas.md).
-- **United States** — the queue **AP Documents - US** (workspace **9. United States**) is a copy of the header level taxation template: the same schema, locale en_US, no tax codes and no e-invoice format. See [AP Base Standard Extraction Schema (header level taxation)](standard-extraction-schema-header-level-taxation.md).
+- **Country schemas** — one per supported e-invoicing country (Belgium, Poland, France, Germany, Italy, Mexico, Romania, Serbia, Norway, Denmark, the United Arab Emirates: the queues **AP Documents - BE** … **AP Documents - AE**), derived from the line level taxation template and extended with what that market requires. See [AP Base Country Extraction Schemas](country-extraction-schemas.md).
+- **United States** — the queue **AP Documents - US** (workspace **United States**) is a copy of the header level taxation template: the same schema, locale en_US, no tax codes and no e-invoice format. See [AP Base Standard Extraction Schema (header level taxation)](standard-extraction-schema-header-level-taxation.md).
 - **E-invoicing Inbox** — a small triage schema used by the queue that receives e-invoices before they are routed to a country queue. See [AP Base E-invoicing Inbox Schema](e-invoicing-inbox-schema.md).
 
 The extraction schema is open and can be customized based on customer needs. Any schema modification must be analyzed, and appropriate adjustments to the integration logic must be designed and implemented.
@@ -327,7 +327,7 @@ Service period data can be extracted at both the header and item levels. The ext
 
 A business rule validation is applied to ensure correctness and alignment between the invoice and purchase order: the invoice item service period should fall entirely within the order item service period (i.e., the start date must not be earlier, and the end date must not be later). If any of these validations fail, a warning is displayed to the user and automation is blocked.
 
-Finally, the service period dates are passed to Invoicing on every line as start and end date. Invoicing keeps them only where the invoice lines have custom fields to hold them. Service dates on invoice lines are kept in Invoicing in the line custom fields `service_start_date` and `service_end_date`, which the customer creates in Invoicing; the AP Base does not fill these fields yet.
+Finally, the service period dates are passed to Invoicing: the header dates (**Service Period Start (final)**, **Service Period End (final)**) as the invoice's period start and end date, and every line's dates as the line's period start and end date and as its start and end date. Invoicing keeps a line's start and end date only where the instance has invoice-line custom fields of these names. Invoicing's own convention for service dates on invoice lines is the line custom fields `service_start_date` and `service_end_date`, which the customer creates in Invoicing; the AP Base does not fill these fields yet. For UBL, CII and KSeF e-invoices the header service period is read from the invoice period the e-invoice states.
 
 ### Tax Coding logic
 
@@ -357,13 +357,15 @@ If all items on the document are fully coded, the document can be submitted in I
 
 ### Unit of Measure (UOM) and Invoice Line Type logic
 
-**In short:** On PO-backed invoices the unit of measure and the line type follow the PO line; otherwise the unit defaults to EA.
+**In short:** On PO-backed invoices the unit of measure and the line type follow the PO line; the lines of any other document are amount lines.
 
 On PO-backed documents, the PO is followed. For UOM and Invoice Line Type as well, the values are taken from the matched PO lines. If an amount-based PO line is matched on the invoice line, the invoice line in Invoicing is also created as amount-based, with the Item Net Total as the price of the item and the quantity left empty in the export.
 
 If there is a quantity-based PO line, a quantity-based invoice line is created in Invoicing, with the Unit Price as the price along with the quantity. The UOM on the created invoice line will be the same as on the PO line.
 
-For the non PO backed invoices the UOM is defaulted to EA (eaches). If UOM recognition logic is required, it can be implemented, but it is usually very challenging because of the discrepancies between the supplier’s and customer’s understanding of the UOMs.
+The lines of a document that is not PO backed (a Non-PO or a contract-backed invoice or credit note) are created in Invoicing as amount lines: the line's net total is the price, without a quantity or unit of measure, and on a credit note Invoicing treats an amount line as a price adjustment. On a PO-backed document a line without its PO line stays a quantity line (UOM EA), so the reviewer can still pair it with a PO line; a credit-note line linked to its original line takes the original line's type and unit of measure. If UOM recognition logic is required, it can be implemented, but it is usually very challenging because of the discrepancies between the supplier’s and customer’s understanding of the UOMs.
+
+A negative line on an invoice (for example returned deposits) is handed over with the sign on the quantity and its unit price unsigned, as on credit notes, so that the invoice total in Invoicing equals the document's. A captured quantity or unit price of 0 counts as 0.
 
 > **Warning:** It is strongly recommended to review the precision setting of the units of measure. If a UOM has 0 decimal precision and the quantity extracted from the document is not a whole number, Invoicing will cut the decimal part of the quantity it receives, which will lead to incorrect total amount of the invoice.
 
@@ -406,7 +408,7 @@ A credit note is submitted for approval under the same conditions as an invoice,
 
 **In short:** A confirmed document becomes a draft invoice in Invoicing with the original document attached; it is submitted when the submission logic evaluates it as ready.
 
-When a document is confirmed, its data is mapped to the Coupa invoice (the reviewer’s **Notes** are passed as the supplier note) and handed over in five steps:
+When a document is confirmed, its data is mapped to the Coupa invoice (the reviewer’s **Notes** are passed as the supplier note, the **Delivery Number** as the delivery number, the service period as the invoice's period, and for an e-invoice the supplier's address as the Invoice From and Ship From address, see below) and handed over in five steps:
 
 1. Create the draft invoice.
 2. Attach the original document as the invoice image.
@@ -415,6 +417,8 @@ When a document is confirmed, its data is mapped to the Coupa invoice (the revie
 5. Submit the invoice, when **Submit For Approval?** is Yes (see Dynamic submission in Invoicing).
 
 Steps 2 to 5 run only when the draft was created. If the draft cannot be created, the document is moved to the Failed Export status and no invoice exists in Invoicing; if a later step fails or Invoicing returns warnings, the invoice exists in Invoicing, the document is Exported and the messages are shown on it. The individual API calls are described in [AP Base Technical Architecture](technical-architecture.md).
+
+**Supplier addresses from e-invoices.** The supplier's address in an e-invoice is handed over as the invoice's Invoice From address (every e-invoice format except CFDI; for KSeF only for Polish suppliers) and, for the UBL formats and CII France, as its Ship From address, as Coupa's own e-invoice mappings do. It carries the parts Coupa reads (street, city, postal code, the state for the United Arab Emirates, country code), and Invoicing uses the supplier address with exactly these parts or adds one to the supplier. An address is sent only when it has a street, a city, a postal code and an ISO 3166-1 country code, which Invoicing requires; for Romania, Serbia and the United Arab Emirates Coupa's placeholders stand in for a missing street or postal code. PDF documents send neither address.
 
 [AP Base Technical Architecture](technical-architecture.md)
 

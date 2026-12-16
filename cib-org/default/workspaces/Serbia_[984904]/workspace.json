@@ -1,0 +1,14 @@
+{
+  "id": 984904,
+  "name": "Serbia",
+  "url": "https://cib.rossum.app/api/v1/workspaces/984904",
+  "organization": "https://cib.rossum.app/api/v1/organizations/377932",
+  "queues": [
+    "https://cib.rossum.app/api/v1/queues/3415175"
+  ],
+  "metadata": {},
+  "autopilot": true,
+  "created_by": "https://cib.rossum.app/api/v1/users/470502",
+  "created_at": "2026-12-14T11:47:30.070614Z",
+  "modified_by": "https://cib.rossum.app/api/v1/users/470502"
+}

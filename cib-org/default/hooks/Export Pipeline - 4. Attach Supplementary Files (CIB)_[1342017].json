@@ -3,7 +3,7 @@
   "type": "function",
   "name": "Export Pipeline - 4. Attach Supplementary Files (CIB)",
   "url": "https://cib.rossum.app/api/v1/hooks/1342017",
-  "description": "Export Pipeline: Step 5 \u2014 Attaches the source email (.eml) and XML e-invoice files to the Coupa invoice.",
+  "description": "Export Pipeline: Step 4 \u2014 Attaches the source email (.eml) and XML e-invoice files to the Coupa invoice.",
   "settings": {
     "stages": [
       {
@@ -197,7 +197,11 @@
     "https://cib.rossum.app/api/v1/queues/3242608",
     "https://cib.rossum.app/api/v1/queues/3251179",
     "https://cib.rossum.app/api/v1/queues/3351481",
-    "https://cib.rossum.app/api/v1/queues/3405758"
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/3415175",
+    "https://cib.rossum.app/api/v1/queues/3415247",
+    "https://cib.rossum.app/api/v1/queues/3415263",
+    "https://cib.rossum.app/api/v1/queues/3415514"
   ],
   "run_after": [
     "https://cib.rossum.app/api/v1/hooks/1342016"

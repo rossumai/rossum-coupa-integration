@@ -29,20 +29,21 @@ In the paths below, `Header` stands for `/FatturaElettronica/FatturaElettronicaH
 | **Document Type** (`document_type`) | `Body/DatiGenerali/DatiGeneraliDocumento/TipoDocumento` | value translated through a 3-entry code list (see below) |
 | **Type of Receipt** (`type_of_receipt`) | `Body/DatiGenerali/DatiGeneraliDocumento/TipoDocumento` | the `TD..` code kept verbatim |
 | **Invoice Date** (`date_issue`) | `Body/DatiGenerali/DatiGeneraliDocumento/Data` |  |
-| **Due Date** (`date_due`) | `(Body/DatiPagamento/DettaglioPagamento/DataScadenzaPagamento)[1]` | first instalment |
-| **Delivery Date** (`delivery_date`) | `Body/DatiGenerali/DatiTrasporto/DataOraConsegna` | date part only (first 10 characters) |
+| **Payment Due Date** (`date_due`) | `(Body/DatiPagamento/DettaglioPagamento/DataScadenzaPagamento)[1]` | first instalment |
+| **Date of Supply** (`delivery_date`) | `Body/DatiGenerali/DatiTrasporto/DataOraConsegna` | date part only (first 10 characters) |
 | **Supplier Name** (`sender_name`) | `Header/CedentePrestatore/DatiAnagrafici/Anagrafica/Denominazione` | falls back to `Nome` + `Cognome` for a supplier that is a natural person |
-| **Supplier Address** (`sender_address`) | `Header/CedentePrestatore/Sede/Indirizzo`, `NumeroCivico`, `CAP`, `Comune` | concatenated as `Indirizzo NumeroCivico, CAP Comune`; whitespace normalised |
-| **Supplier Tax Number** (`sender_tax_id`) | `Header/CedentePrestatore/DatiAnagrafici/IdFiscaleIVA/IdPaese` + `IdCodice` | the VAT number with its country prefix (for example `IT01234567890`); when the supplier has no `IdFiscaleIVA`, the `CodiceFiscale` is taken instead |
-| **Customer Name** (`recipient_name`) | `Header/CessionarioCommittente/DatiAnagrafici/Anagrafica/Denominazione` | falls back to `Nome` + `Cognome` |
-| **Customer Address** (`recipient_address`) | `Header/CessionarioCommittente/Sede/Indirizzo`, `NumeroCivico`, `CAP`, `Comune` | concatenated as for the supplier |
-| **Customer Tax Number** (`recipient_tax_id`) | `Header/CessionarioCommittente/DatiAnagrafici/IdFiscaleIVA/IdPaese` + `IdCodice` | falls back to the `CodiceFiscale` as for the supplier |
+| **Supplier Address** (`sender_address`) | `Header/CedentePrestatore/Sede/Indirizzo`, `NumeroCivico`, `CAP`, `Comune`, `Nazione` | joined as `Indirizzo NumeroCivico, CAP Comune, Nazione`, which reads street, postal code and city, country code; whitespace normalised |
+| **Invoice From Address (XML)** (`invoice_from_address_json`) | `Header/CedentePrestatore/Sede/Indirizzo`, `NumeroCivico`, `Comune`, `CAP`, `Nazione` | street `Indirizzo NumeroCivico`, city `Comune`, postal code `CAP`, country `Nazione`; left empty unless all four are present and `Nazione` is an ISO 3166-1 country code. A hidden field, handed over to Invoicing as *invoice-from-address* (see *Address objects* in [AP Base E-invoicing Mapping Specifications](e-invoicing-mapping-specifications.md)) |
+| **Supplier Tax ID** (`sender_tax_id`) | `Header/CedentePrestatore/DatiAnagrafici/IdFiscaleIVA/IdPaese` + `IdCodice` | the VAT number with its country prefix (for example `IT01234567890`); when the supplier has no `IdFiscaleIVA`, the `CodiceFiscale` is taken instead |
+| **Bill-To Name** (`recipient_name`) | `Header/CessionarioCommittente/DatiAnagrafici/Anagrafica/Denominazione` | falls back to `Nome` + `Cognome` |
+| **Bill-To Address** (`recipient_address`) | `Header/CessionarioCommittente/Sede/Indirizzo`, `NumeroCivico`, `CAP`, `Comune`, `Nazione` | joined as for the supplier |
+| **Buyer Tax ID** (`recipient_tax_id`) | `Header/CessionarioCommittente/DatiAnagrafici/IdFiscaleIVA/IdPaese` + `IdCodice` | falls back to the `CodiceFiscale` as for the supplier |
 | **IBAN** (`iban`) | `(Body/DatiPagamento/DettaglioPagamento/IBAN)[1]` | first instalment |
 | **BIC/SWIFT** (`bic`) | `(Body/DatiPagamento/DettaglioPagamento/BIC)[1]` | first instalment |
 | **Payment Order Reference** (`payment_order_reference`) | `(Body/DatiPagamento/DettaglioPagamento/CodicePagamento)[1]` | first instalment |
-| **Total Amount** (`amount_total`) | `Body/DatiGenerali/DatiGeneraliDocumento/ImportoTotaleDocumento` | falls back to `(Body/DatiPagamento/DettaglioPagamento/ImportoPagamento)[1]`, because the document total is optional in FatturaPA |
-| **Total Without Tax** (`amount_total_base`) | `sum(Body/DatiBeniServizi/DatiRiepilogo/ImponibileImporto)` | aggregated across the VAT summaries |
-| **Tax Amount** (`amount_total_tax`) | `sum(Body/DatiBeniServizi/DatiRiepilogo/Imposta)` | aggregated across the VAT summaries |
+| **Gross Total** (`amount_total`) | `Body/DatiGenerali/DatiGeneraliDocumento/ImportoTotaleDocumento` | falls back to `(Body/DatiPagamento/DettaglioPagamento/ImportoPagamento)[1]`, because the document total is optional in FatturaPA |
+| **Net Total** (`amount_total_base`) | `sum(Body/DatiBeniServizi/DatiRiepilogo/ImponibileImporto)` | aggregated across the VAT summaries |
+| **Total Tax** (`amount_total_tax`) | `sum(Body/DatiBeniServizi/DatiRiepilogo/Imposta)` | aggregated across the VAT summaries |
 | **Currency** (`currency`) | `Body/DatiGenerali/DatiGeneraliDocumento/Divisa` | lower-cased with `translate()` and matched directly against the schema's currency options; no code list |
 | **Invoice Rounding Amount** (`invoice_rounding_amount`) | `Body/DatiGenerali/DatiGeneraliDocumento/Arrotondamento` | only populated when the element is present and not zero |
 | **Original Invoice Number** (`original_document_id`) | `Body/DatiGenerali/DatiFattureCollegate[1]/IdDocumento` | the first linked invoice |
@@ -75,21 +76,21 @@ Selectors below are relative to each selected node.
 |---|---|---|
 | **Description** (`item_description`) | `normalize-space(Descrizione)` |  |
 | **Quantity** (`item_quantity`) | `Quantita` |  |
-| **Unit Price Net** (`item_amount_base`) | `PrezzoUnitario` |  |
-| **Line Total Net** (`item_total_base`) | `PrezzoTotale` |  |
-| **Line Tax Rate** (`item_rate`) | `AliquotaIVA` |  |
-| **Line Tax Amount** (`item_tax`) | (computed) | `round(PrezzoTotale × AliquotaIVA) ÷ 100` — FatturaPA states VAT per summary, not per line |
-| **PO Number** (`item_order_id`) | `Body/DatiGenerali/DatiOrdineAcquisto[RiferimentoNumeroLinea = NumeroLinea]/IdDocumento` | looked up by the line's `NumeroLinea`, written as one selector per line number (lines 1–100); when the file has a single order reference with no line reference, that order applies to every line |
+| **Price** (`item_amount_base`) | `PrezzoUnitario` |  |
+| **Total** (`item_total_base`) | `PrezzoTotale` |  |
+| **Tax Rate** (`item_rate`) | `AliquotaIVA` |  |
+| **Tax Amount** (`item_tax`) | (computed) | `round(PrezzoTotale × AliquotaIVA) ÷ 100` — FatturaPA states VAT per summary, not per line |
+| **PO Number** (`item_order_id`) | `Body/DatiGenerali/DatiOrdineAcquisto[RiferimentoNumeroLinea = NumeroLinea]/IdDocumento` | looked up by the line’s `NumeroLinea`, written as one selector per line number (lines 1–500); a line that no numbered reference names takes the order reference without `RiferimentoNumeroLinea`, when the file has exactly one such reference |
 | **PO Line Number** (`item_po_line_number`) | `Body/DatiGenerali/DatiOrdineAcquisto[RiferimentoNumeroLinea = NumeroLinea]/NumItem` | looked up in the same way; captured for reference, not used by PO line matching |
 | **Supplier Part Number** (`item_code`) | `(CodiceArticolo/CodiceValore)[1]` | the first article code |
 | **Tax Exempt** (`item_tax_exempt`) | `Natura` | value translated through a code list (see below) |
 | **Tax Reverse Charge** (`item_tax_reverse_charge`) | `Natura` | value translated through a code list (see below) |
-| **Tax Description** (`item_tax_description`) | `Natura` | translated into a readable description (see below) |
+| **Tax Reference** (`item_tax_description`) | `Natura` | translated into a readable description (see below) |
 | **Tax Out of Scope** (`item_tax_out_of_scope`) | `Natura` | value translated through a code list (see below) |
 | **Service Period Item Start** (`service_period_item_start`) | `DataInizioPeriodo` |  |
 | **Service Period Item End** (`service_period_item_end`) | `DataFinePeriodo` |  |
 
-> **Warning:** Lines numbered above 100 receive no line-level PO number or PO line number from the mapping, unless the file has a single order reference that applies to every line. PO line matching for those lines falls back to the header PO number.
+> **Warning:** Lines numbered above 500 receive no line-level PO number or PO line number from a numbered reference; they take the order reference without line numbers when the file has exactly one. Otherwise PO line matching for those lines falls back to the header PO number, the first order reference of the file.
 
 ### Code lists
 

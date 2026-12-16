@@ -28,6 +28,11 @@
     - {title: "AP Base Poland (PL) Extraction Schema", url: "/poland-pl-extraction-schema.html"}
     - {title: "AP Base Italy (IT) Extraction Schema", url: "/italy-it-extraction-schema.html"}
     - {title: "AP Base Mexico (MX) Extraction Schema", url: "/mexico-mx-extraction-schema.html"}
+    - {title: "AP Base Romania (RO) Extraction Schema", url: "/romania-ro-extraction-schema.html"}
+    - {title: "AP Base Serbia (RS) Extraction Schema", url: "/serbia-rs-extraction-schema.html"}
+    - {title: "AP Base Norway (NO) Extraction Schema", url: "/norway-no-extraction-schema.html"}
+    - {title: "AP Base Denmark (DK) Extraction Schema", url: "/denmark-dk-extraction-schema.html"}
+    - {title: "AP Base United Arab Emirates (AE) Extraction Schema", url: "/united-arab-emirates-ae-extraction-schema.html"}
 "/belgium-be-extraction-schema.html":
   parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
 "/germany-de-extraction-schema.html":
@@ -40,6 +45,16 @@
   parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
 "/mexico-mx-extraction-schema.html":
   parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
+"/romania-ro-extraction-schema.html":
+  parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
+"/serbia-rs-extraction-schema.html":
+  parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
+"/norway-no-extraction-schema.html":
+  parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
+"/denmark-dk-extraction-schema.html":
+  parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
+"/united-arab-emirates-ae-extraction-schema.html":
+  parent: {title: "AP Base Country Extraction Schemas", url: "/country-extraction-schemas.html"}
 "/e-invoicing-mapping-specifications.html":
   parent: {title: "AP Base Configuration Documentation", url: "/configuration-documentation.html"}
   children:
@@ -49,6 +64,11 @@
     - {title: "Germany — X-Rechnung and ZUGFeRD", url: "/germany-x-rechnung-and-zugferd.html"}
     - {title: "Italy — FatturaPA 1.2", url: "/italy-fatturapa-1-2.html"}
     - {title: "Mexico — CFDI 4.0", url: "/mexico-cfdi-4-0.html"}
+    - {title: "Romania — RO-CIUS (e-Factura)", url: "/romania-ro-cius-e-factura.html"}
+    - {title: "Serbia — SEF e-Faktura (UBL 2.1 / SRBDT)", url: "/serbia-sef-e-faktura-ubl-2-1-srbdt.html"}
+    - {title: "Norway — EHF 3.0 (UBL 2.1 / Peppol BIS 3.0)", url: "/norway-ehf-3-0-ubl-2-1-peppol-bis-3-0.html"}
+    - {title: "Denmark — OIOUBL 2.1, OIOUBL 3 and Peppol BIS 3.0", url: "/denmark-oioubl-2-1-oioubl-3-and-peppol-bis-3-0.html"}
+    - {title: "United Arab Emirates — PINT AE", url: "/united-arab-emirates-pint-ae.html"}
 "/poland-ksef-fa-3.html":
   parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
 "/france-peppol-bis-3-0-and-cii.html":
@@ -60,4 +80,14 @@
 "/italy-fatturapa-1-2.html":
   parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
 "/mexico-cfdi-4-0.html":
+  parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
+"/romania-ro-cius-e-factura.html":
+  parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
+"/serbia-sef-e-faktura-ubl-2-1-srbdt.html":
+  parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
+"/norway-ehf-3-0-ubl-2-1-peppol-bis-3-0.html":
+  parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
+"/denmark-oioubl-2-1-oioubl-3-and-peppol-bis-3-0.html":
+  parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}
+"/united-arab-emirates-pint-ae.html":
   parent: {title: "AP Base E-invoicing Mapping Specifications", url: "/e-invoicing-mapping-specifications.html"}

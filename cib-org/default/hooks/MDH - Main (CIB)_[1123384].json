@@ -916,7 +916,7 @@
           "dataset": "tax_registrations_test",
           "queries": [
             {
-              "//": "The chart of accounts' registration with the document's number, compared as Coupa does (upper case, no spaces or - . / ( ) :) (CD-626853)",
+              "//": "The chart of accounts' registration with the document's number, compared as Coupa does (upper case, no spaces or - . / ( ) :)",
               "aggregate": [
                 {
                   "$match": {
@@ -2024,7 +2024,7 @@
           "dataset": "purchase_order_lines_test",
           "queries": [
             {
-              "//": "Service period within the PO line period; skipped (no match) when the document or the PO line has no service period (CD-631108)",
+              "//": "Service period within the PO line period; skipped (no match) when the document or the PO line has no service period",
               "aggregate": [
                 {
                   "$match": {
@@ -2775,7 +2775,7 @@
           "dataset": "purchase_order_lines_test",
           "queries": [
             {
-              "//": "Service period within the PO line period; skipped (no match) when the document or the PO line has no service period (CD-631108)",
+              "//": "Service period within the PO line period; skipped (no match) when the document or the PO line has no service period",
               "aggregate": [
                 {
                   "$match": {
@@ -3737,7 +3737,7 @@
           "dataset": "contracts_test",
           "queries": [
             {
-              "//": "A contract Coupa accepts on an invoice line (CD-631979): published, used for buying, not an amendment or master contract (a contract-backed document has no PO), valid now (start date passed, end date not); an amended contract keeps its number, so earlier versions are skipped too.",
+              "//": "A contract Coupa accepts on an invoice line: published, used for buying, not an amendment or master contract (a contract-backed document has no PO), valid now (start date passed, end date not); an amended contract keeps its number, so earlier versions are skipped too.",
               "aggregate": [
                 {
                   "$match": {
@@ -7027,7 +7027,11 @@
     "https://cib.rossum.app/api/v1/queues/3242608",
     "https://cib.rossum.app/api/v1/queues/3251179",
     "https://cib.rossum.app/api/v1/queues/3351481",
-    "https://cib.rossum.app/api/v1/queues/3405758"
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/3415175",
+    "https://cib.rossum.app/api/v1/queues/3415247",
+    "https://cib.rossum.app/api/v1/queues/3415263",
+    "https://cib.rossum.app/api/v1/queues/3415514"
   ],
   "run_after": [],
   "integration_credentials": [],

@@ -12,7 +12,7 @@
           "dataset": "tax_codes_test",
           "queries": [
             {
-              "//": "Memorized value recalled by exact matching supplier_match, recipient_match & item_description, , than union with other results",
+              "//": "Tax code memorized for the same supplier, customer and line description, at the line's rate, newest first; then the other tax codes",
               "aggregate": [
                 {
                   "$match": {
@@ -411,7 +411,7 @@
           "dataset": "tax_codes_test",
           "queries": [
             {
-              "//": "Memorized value recalled by exact matching supplier_match, recipient_match & header_description (header records first, then line records whose line description equals it), at the document's rate, newest first, than union with other results",
+              "//": "Tax code memorized for the same supplier, customer and header description (header records first, then line records whose line description equals it), at the document's rate, newest first; then the other tax codes",
               "aggregate": [
                 {
                   "$match": {
@@ -927,7 +927,11 @@
     "https://cib.rossum.app/api/v1/queues/3013757",
     "https://cib.rossum.app/api/v1/queues/3242608",
     "https://cib.rossum.app/api/v1/queues/3251179",
-    "https://cib.rossum.app/api/v1/queues/3351481"
+    "https://cib.rossum.app/api/v1/queues/3351481",
+    "https://cib.rossum.app/api/v1/queues/3415175",
+    "https://cib.rossum.app/api/v1/queues/3415247",
+    "https://cib.rossum.app/api/v1/queues/3415263",
+    "https://cib.rossum.app/api/v1/queues/3415514"
   ],
   "run_after": [
     "https://cib.rossum.app/api/v1/hooks/1123384"

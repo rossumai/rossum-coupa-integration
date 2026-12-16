@@ -10,12 +10,12 @@ def credit(v):
 
 v = None
 if field.document_type == 'credit_note':
-    if field.item_amount_base:
+    if is_set(field.item_amount_base):
         v = credit(field.item_amount_base)
     elif not is_empty(field.item_quantity_calculated) and field.item_quantity_calculated != 0 and not is_empty(field.item_total_base):
         v = credit(field.item_total_base / field.item_quantity_calculated)
 else:
-    if field.item_amount_base:
+    if is_set(field.item_amount_base):
         v = field.item_amount_base
     elif not is_empty(field.item_quantity_calculated) and field.item_quantity_calculated != 0 and not is_empty(field.item_total_base):
         v = field.item_total_base / default_to(field.item_quantity_calculated, 1)

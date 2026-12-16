@@ -1,9 +1,7 @@
 """
-This custom serverless function example demonstrates showing messages to the
-user on the validation screen, updating values of specific fields, and
-executing actions on the annotation.
-
-See https://elis.rossum.ai/api/docs/#rossum-transaction-scripts for more examples.
+Fills the technical fields sent to Coupa with every document: the Rossum
+annotation link (opens the document in Rossum from Coupa) and the original
+file name.
 """
 
 from txscript import TxScript, default_to, substitute
@@ -18,8 +16,6 @@ def rossum_hook_request_handler(payload: dict) -> dict:
     # Original_file_name: uploaded file name
     
     t.field.rossum_annotation_link = payload.get("base_url") + annotation_path + str(t.annotation.id)
-    #print(f'Annotation URL is {t.field.rossum_annotation_link}')
     t.field.original_file_name = payload.get("document").get("original_file_name")
-    #print(f'File name is {t.field.original_file_name}')
 
     return t.hook_response()

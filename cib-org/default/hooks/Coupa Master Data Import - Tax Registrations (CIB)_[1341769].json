@@ -59,7 +59,11 @@
     "https://cib.rossum.app/api/v1/queues/3242608",
     "https://cib.rossum.app/api/v1/queues/3251179",
     "https://cib.rossum.app/api/v1/queues/3351481",
-    "https://cib.rossum.app/api/v1/queues/3405758"
+    "https://cib.rossum.app/api/v1/queues/3405758",
+    "https://cib.rossum.app/api/v1/queues/3415175",
+    "https://cib.rossum.app/api/v1/queues/3415247",
+    "https://cib.rossum.app/api/v1/queues/3415263",
+    "https://cib.rossum.app/api/v1/queues/3415514"
   ],
   "run_after": [],
   "integration_credentials": [],

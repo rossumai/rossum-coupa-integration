@@ -63,11 +63,12 @@ In some countries — for example Germany — suppliers deliver e-invoices by em
 On the technical side, ingestion is performed by the **Coupa E-Invoicing** extension, a webhook subscribed to the `upload.created` event. The extension holds one configuration per supported national format. Each configuration has:
 
 - a **trigger condition** — an XPath selector evaluated against the uploaded XML, plus `file_type: xml`. The first configuration whose selector matches determines how the file is read.
-- a **field list** — for every schema field, one or more XPath selectors. The first selector that returns a value wins, so a configuration can express fallbacks (for example the Polish `P_2A` invoice number falling back to `P_2`).
+- a **field list** — for every schema field, one or more XPath selectors. The first selector that returns a value wins, so a configuration can express fallbacks (for example the Polish `P_2A` invoice number falling back to `P_2`). A selector that is a string expression (built with `concat()`, `substring()` and the like) is final even when it returns an empty string; only a path that selects nothing falls through.
 
 Beyond plain node selection, a field mapping can:
 
-- concatenate and normalise values, which is how multi-line addresses are folded into a single `sender_address` / `recipient_address` value and how a country prefix is prepended to a tax number,
+- concatenate and normalise values, which is how the supplier and buyer addresses are combined into one `sender_address` / `recipient_address` value — street, postal code city\[, state\], country code, the form supplier matching searches — and how a country prefix is prepended to a tax number,
+- build a JSON value in XPath, which is how the supplier’s address is written, as the address object Invoicing reads, into the hidden `invoice_from_address_json` and `ship_from_address_json` fields — only when it has a street, city, postal code and an ISO 3166-1 country code (see *Address objects* in [AP Base E-invoicing Mapping Specifications](e-invoicing-mapping-specifications.md)),
 - aggregate with XPath functions such as `sum()`, used for the Polish net and tax totals which are spread across numbered `P_13_*` / `P_14_*` elements,
 - translate a code list into the schema enumeration via a `mapping` table — for example the KSeF `RodzajFaktury` document kind, where `KOR`, `KOR_ROZ` and `KOR_ZAL` become `credit_note` and `VAT`, `ROZ`, `UPR` and `ZAL` become `tax_invoice`, or the FatturaPA `TipoDocumento`, where `TD04` and `TD08` become `credit_note`,
 - normalise a value in XPath alone — the currency code, for example, is lower-cased with `translate()` and matched directly against the schema's currency options, rather than being translated through a code list,
@@ -77,12 +78,16 @@ Fields the target schema does not contain are skipped rather than failing the im
 
 ## Format coverage
 
-The extension currently activates nine configurations, one per format and country:
+The extension currently activates thirteen configurations, one per format and country:
 
 | Configuration | Format | Trigger | Country |
 |---|---|---|---|
 | KSeF FA (3) | Polish National e-Invoice System, v1 | `Faktura` | PL |
 | UBL 2.1 / RO-CIUS | UBL Invoice / CreditNote in the Romanian e-Factura profile | `Invoice` or `CreditNote` identified as Romanian (see below) | RO |
+| UBL 2.1 / SRBDT | UBL Invoice / CreditNote in the Serbian SEF e-Faktura profile | `Invoice` or `CreditNote` identified as Serbian (see below) | RS |
+| UBL 2.1 / EHF 3.0 | UBL Invoice / CreditNote in the Norwegian EHF 3.0 profile (Peppol BIS Billing 3.0) | `Invoice` or `CreditNote` identified as Norwegian (see below) | NO |
+| UBL / OIOUBL 2.1, OIOUBL 3, Peppol BIS 3.0 | UBL Invoice / CreditNote in the Danish formats OIOUBL 2.1 and OIOUBL 3, or in Peppol BIS Billing 3.0 with the Danish CIUS | `Invoice` or `CreditNote` identified as Danish (see below) | DK |
+| UBL 2.1 / PINT AE | UBL Invoice / CreditNote in the PINT AE specification (Peppol International invoice, UAE specialisation), including self-billing | `Invoice` or `CreditNote` identified as Emirati (see below) | AE |
 | UBL 2.1 / Peppol BIS 3.0 | UBL Invoice / CreditNote | `Invoice` or `CreditNote` identified as French (see below) | FR |
 | UBL 2.1 / Peppol BIS 3.0 | UBL Invoice / CreditNote | `Invoice` or `CreditNote` identified as Belgian (see below) | BE |
 | UBL 2.1 / Peppol BIS 3.0 | UBL Invoice / CreditNote | `Invoice` or `CreditNote` identified as German (see below) | DE |
@@ -95,18 +100,18 @@ UBL and CII are used in several markets, so the trigger condition of each UBL an
 
 | Signal | Read from (UBL / CII) | Values |
 |---|---|---|
-| 1. Profile | `CustomizationID` / `GuidelineSpecifiedDocumentContextParameter/ID` | contains `xrechnung` → DE; contains `CIUS-RO` → RO |
-| 2. Buyer electronic address scheme | buyer `EndpointID/@schemeID` / buyer `URIUniversalCommunication/URIID/@schemeID` | DE: `0204`, `9930`; FR: `0009`, `0002`, `0225`, `9957`; BE: `0208`, `9925`; RO: `9947` |
-| 3. Buyer VAT number prefix | buyer `PartyTaxScheme/CompanyID` (tax scheme `VAT`) / buyer `SpecifiedTaxRegistration/ID` (scheme `VA`) | `DE`, `FR`, `BE`, `RO` |
-| 4. Buyer postal country | buyer `PostalAddress/Country/IdentificationCode` / buyer `PostalTradeAddress/CountryID` | `DE`, `FR`, `BE`, `RO` |
+| 1. Profile | `CustomizationID` / `GuidelineSpecifiedDocumentContextParameter/ID` | contains `xrechnung` → DE; contains `CIUS-RO` → RO; contains `mfin.gov.rs` → RS; contains `OIOUBL-2` or `oioubl.dk` → DK; contains `@ae-` (PINT AE) → AE |
+| 2. Buyer electronic address scheme | buyer `EndpointID/@schemeID` / buyer `URIUniversalCommunication/URIID/@schemeID` | DE: `0204`, `9930`; FR: `0009`, `0002`, `0225`, `9957`; BE: `0208`, `9925`; RO: `9947`; RS: `9948`; NO: `0192`; DK: `0184`, `0198`, `0096`; AE: `0235` |
+| 3. Buyer VAT number | buyer `PartyTaxScheme/CompanyID` (tax scheme `VAT`) / buyer `SpecifiedTaxRegistration/ID` (scheme `VA`) | starts with `DE`, `FR`, `BE`, `RO`, `RS`, `NO` or `DK`; AE: a UAE tax registration number (TRN), which has no country prefix: 15 digits, starting with `1` and ending with `03` |
+| 4. Buyer postal country | buyer `PostalAddress/Country/IdentificationCode` / buyer `PostalTradeAddress/CountryID` | `DE`, `FR`, `BE`, `RO`, `RS`, `NO`, `DK`, `AE` |
 
 For example, an XRechnung sent to a buyer with a French VAT number goes to Germany, because the profile is checked first. As every configuration applies the same order, at most one of them matches a file.
 
-There is deliberately no catch-all configuration. A UBL or CII document whose signals name no supported country matches nothing and stays in the Inbox unmapped, rather than being attributed to a country it did not come from. CII configurations exist for Germany and France only, so a Cross Industry Invoice whose first signal names Belgium or Romania matches nothing either.
+There is deliberately no catch-all configuration. A UBL or CII document whose signals name no supported country matches nothing rather than being attributed to a country it did not come from, and Document Intelligence fails its import in the E-invoicing Inbox. CII configurations exist for Germany and France only, so a Cross Industry Invoice whose first signal names Belgium, Romania, Serbia, Norway, Denmark or the United Arab Emirates matches nothing either.
 
 A UBL document with a `CreditNote` root element is always read as a credit note, whatever its type code. On an `Invoice` root (and in CII) the type codes `81`, `83`, `381`, `396` and `532` mark a credit note.
 
-The Polish, Italian and Mexican formats are national, so their root element alone identifies the country. The Mexican configuration additionally accepts only CFDI 4.0 receipts of type income (`I`) or expense (`E`): payment receipts (`P`), transfer receipts (`T`) and payroll receipts (`N`) are not invoices, match nothing and stay in the Inbox unmapped.
+The Polish, Italian and Mexican formats are national, so their root element alone identifies the country. The Mexican configuration additionally accepts only CFDI 4.0 receipts of type income (`I`) or expense (`E`): payment receipts (`P`), transfer receipts (`T`) and payroll receipts (`N`) are not invoices and match nothing, so their import fails in the E-invoicing Inbox.
 
 ## The E-invoicing Inbox queue
 
@@ -133,6 +138,10 @@ Routing is implemented with rules on the Inbox queue. Each rule fires on the `an
 | Move to IT queue | `field.source_country == 'IT'` | AP Documents - IT |
 | Move to MX queue | `field.source_country == 'MX'` | AP Documents - MX |
 | Move to RO queue | `field.source_country == 'RO'` | AP Documents - RO |
+| Move to RS queue | `field.source_country == 'RS'` | AP Documents - RS |
+| Move to NO queue | `field.source_country == 'NO'` | AP Documents - NO |
+| Move to DK queue | `field.source_country == 'DK'` | AP Documents - DK |
+| Move to AE queue | `field.source_country == 'AE'` | AP Documents - AE |
 
 Re-import is required because the country schema is much richer than the Inbox schema. On arrival in the country queue the document is processed from the beginning: the values carried over from the Inbox are kept, the formula fields are evaluated, and matching against the master data runs for the first time.
 
@@ -140,7 +149,7 @@ Re-import is required because the country schema is much richer than the Inbox s
 
 ## Country queues
 
-Each supported country — Belgium, Germany, France, Poland, Italy, Mexico and Romania — has its own queue and its own copy of the extraction schema. Every country queue is set to the locale of its market (`nl_BE`, `de_DE`, `fr_FR`, `pl_PL`, `it_IT`, `es_MX`, `ro_RO`), which governs how dates and numbers are read from PDF documents sent to that queue. The country schemas derive from the AP Base line-level taxation schema and add only what the market requires — see [AP Base Country Extraction Schemas](country-extraction-schemas.md).
+Each supported country — Belgium, Germany, France, Poland, Italy, Mexico, Romania, Serbia, Norway, Denmark and the United Arab Emirates — has its own queue and its own copy of the extraction schema. Every country queue is set to the locale of its market (`nl_BE`, `de_DE`, `fr_FR`, `pl_PL`, `it_IT`, `es_MX`, `ro_RO`, `sr_Latn_RS`, `nb_NO`, `da_DK`, `ar_AE`), which governs how dates and numbers are read from PDF documents sent to that queue. The country schemas derive from the AP Base line-level taxation schema and add only what the market requires — see [AP Base Country Extraction Schemas](country-extraction-schemas.md).
 
 A country queue is a full AP processing queue. It carries the complete AP Base logic: supplier and customer identification, PO and contract matching, tax coding, payment terms and early payment discount, duplicate handling, tagging and the export pipeline. Invoices for that country that arrive as PDF can use the same queue and go through the same logic.
 
@@ -148,7 +157,7 @@ Queues for PDF documents only, such as **AP Documents - US**, are outside this f
 
 ## Status synchronisation back to Coupa
 
-Because Invoicing keeps the e-invoice as an **Enrichable Document** from the moment it receives it — the invoice itself is created later by Document Intelligence — the Enrichable Document has to be kept informed of what happens to the document in Document Intelligence. Two instances of the **Coupa E-Invoicing Status Sync** extension do this: one bound to the seven country queues (BE, DE, FR, PL, IT, MX, RO) and one bound to the Inbox. Both subscribe to `annotation_status.changed` and update the Enrichable Document whose id the document carries in `upload_id`.
+Because Invoicing keeps the e-invoice as an **Enrichable Document** from the moment it receives it — the invoice itself is created later by Document Intelligence — the Enrichable Document has to be kept informed of what happens to the document in Document Intelligence. Two instances of the **Coupa E-Invoicing Status Sync** extension do this: one bound to the eleven country queues (BE, DE, FR, PL, IT, MX, RO, RS, NO, DK, AE) and one bound to the Inbox. Both subscribe to `annotation_status.changed` and update the Enrichable Document whose id the document carries in `upload_id`.
 
 The document status is translated to a Coupa external status:
 
@@ -204,12 +213,35 @@ A receipt is treated as a credit note when it is an expense receipt (`E`) or whe
 
 ### Romania — RO-CIUS (e-Factura)
 
-Romanian invoices are exchanged through the national e-Factura system in the RO-CIUS profile of UBL 2.1, which one UBL configuration reads. A `CIUS-RO` profile identifies a Romanian invoice before any other signal; otherwise the Romanian buyer electronic address scheme (`9947`), VAT number prefix or postal country does (see *Format coverage* above). Romania has no CII configuration. The field mapping is specified in Romania — RO-CIUS (e-Factura), the Romanian schema in AP Base Romania (RO) Extraction Schema.
+Romanian invoices are exchanged through the national e-Factura system in the RO-CIUS profile of UBL 2.1, which one UBL configuration reads. A `CIUS-RO` profile identifies a Romanian invoice before any other signal; otherwise the Romanian buyer electronic address scheme (`9947`), VAT number prefix or postal country does (see *Format coverage* above). Romania has no CII configuration. The field mapping is specified in [Romania — RO-CIUS (e-Factura)](romania-ro-cius-e-factura.md), the Romanian schema in [AP Base Romania (RO) Extraction Schema](romania-ro-extraction-schema.md).
+
+### Serbia — SEF e-Faktura
+
+Serbian invoices are exchanged through the national e-invoicing system SEF in the SRBDT profile of UBL 2.1, which one UBL configuration reads. An SRBDT profile (`mfin.gov.rs`) identifies a Serbian invoice before any other signal; otherwise the Serbian buyer electronic address scheme (`9948`), VAT number prefix or postal country does (see *Format coverage* above). Serbia has no CII configuration. The PO number is read as Coupa reads it: from the order reference, else from the payment reference (`PaymentMeans/PaymentID`), which is also kept as **Payment Order Reference**. The field mapping is specified in [Serbia — SEF e-Faktura (UBL 2.1 / SRBDT)](serbia-sef-e-faktura-ubl-2-1-srbdt.md), the Serbian schema in [AP Base Serbia (RS) Extraction Schema](serbia-rs-extraction-schema.md).
+
+### Norway — EHF 3.0
+
+Norwegian invoices are EHF 3.0, the Norwegian profile of Peppol BIS Billing 3.0 in UBL 2.1, exchanged over the Peppol network; one UBL configuration reads them. EHF uses the same profile identifier as every other Peppol BIS invoice, so a Norwegian invoice is identified by the Norwegian buyer electronic address scheme (`0192`, the organisation number), otherwise by the VAT number prefix or the postal country (see *Format coverage* above). Norway has no CII configuration. The supplier’s and the buyer’s tax numbers are formed as Coupa forms them, as the organisation number followed by `MVA`; the payment reference (KID) is kept as **Payment Order Reference** and never read as the PO number. The field mapping is specified in [Norway — EHF 3.0 (UBL 2.1 / Peppol BIS 3.0)](norway-ehf-3-0-ubl-2-1-peppol-bis-3-0.md), the Norwegian schema in [AP Base Norway (NO) Extraction Schema](norway-no-extraction-schema.md).
+
+### Denmark — OIOUBL and Peppol BIS
+
+Danish suppliers send their invoices in three UBL formats, over NemHandel and the Peppol network: OIOUBL 2.1 (based on UBL 2.0), OIOUBL 3 (UBL 2.1, based on EN 16931) and Peppol BIS Billing 3.0 with the Danish CIUS. One UBL configuration reads all three. An OIOUBL profile (`OIOUBL-2` or `oioubl.dk` in the `CustomizationID`) identifies a Danish invoice before any other signal; otherwise the Danish buyer electronic address scheme (`0184`, `0198`, `0096`), VAT number prefix or postal country does (see *Format coverage* above). Denmark has no CII configuration. Where the formats write a value differently, it is read the way each format writes it: the net total (OIOUBL 2.1 states the tax amount in `TaxExclusiveAmount`), the line tax rate and category, the due date and the FIK payment line, which is kept as **Payment Order Reference**. The field mapping is specified in [Denmark — OIOUBL 2.1, OIOUBL 3 and Peppol BIS 3.0](denmark-oioubl-2-1-oioubl-3-and-peppol-bis-3-0.md), the Danish schema in [AP Base Denmark (DK) Extraction Schema](denmark-dk-extraction-schema.md).
+
+### United Arab Emirates — PINT AE
+
+Suppliers in the United Arab Emirates send their invoices in PINT AE, the UAE specialisation of the Peppol International invoice, in UBL 2.1; one UBL configuration reads them, self-billing invoices and credit notes included. A PINT AE profile (`@ae-` in the `CustomizationID`) identifies an Emirati invoice before any other signal; otherwise the UAE buyer electronic address scheme (`0235`, the UAE tax identification number), a UAE tax registration number (TRN: 15 digits without a country prefix) or the postal country does (see *Format coverage* above). The United Arab Emirates have no CII configuration. An invoice not in UAE dirham (AED) also states its tax in AED; the tax total and the line tax are read in the invoice’s own currency, and the exchange rate is kept as **Exchange Rate**. The queue locale is `ar_AE`: Document Intelligence has no English locale for the UAE. The field mapping is specified in [United Arab Emirates — PINT AE](united-arab-emirates-pint-ae.md), the UAE schema in [AP Base United Arab Emirates (AE) Extraction Schema](united-arab-emirates-ae-extraction-schema.md).
 
 ## Export
 
 E-invoices are exported by the same pipeline as any other AP Base document. See the Export pipeline section of [AP Base Technical Architecture](technical-architecture.md).
 
 The full five-stage pipeline runs on every country queue, including the stage that submits the invoice. Whether a particular document is submitted or left as a draft is decided by the AP Base submission logic on the document itself, not by which country queue it is in.
+
+Besides the values every document hands over, the export takes these from the mapped e-invoice, in both Export Mapping extensions (line and header level taxation), each only when the field has a value:
+
+- **Invoice From Address (XML)** and **Ship From Address (XML)** as *invoice-from-address* and *ship-from-address*. Invoicing uses the supplier address with exactly these parts, or adds one to the supplier. PDF documents fill neither field.
+- **Delivery Number** (`delivery_number`), the despatch advice reference of UBL and CII e-invoices, as *delivery-number*.
+- The service period of the document and of each line as *period-start-date* / *period-end-date*, besides *start-date* / *end-date*: the invoice API reads the line *start-date* / *end-date* only where the Coupa instance has custom fields of these names. The UBL, CII and KSeF mappings fill the document’s **Service Period Start** / **Service Period End** from the invoice period.
+- **Notes** (`notes_manual`), the supplier note the UBL and CII mappings build, as *supplier-note*.
 
 The E-invoicing Inbox has no export pipeline. Documents leave it by routing to a country queue, and it is the country queue whose export pipeline hands the invoice over to Invoicing.

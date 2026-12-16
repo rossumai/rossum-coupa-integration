@@ -20,20 +20,21 @@ UBL and CII are used in several markets, so the trigger condition of each UBL an
 
 | Signal | Read from (UBL / CII) | Values |
 |---|---|---|
-| 1. Profile | `CustomizationID` / `GuidelineSpecifiedDocumentContextParameter/ID` | contains `xrechnung` → DE; contains `CIUS-RO` → RO |
-| 2. Buyer electronic address scheme | buyer `EndpointID/@schemeID` / buyer `URIUniversalCommunication/URIID/@schemeID` | DE: `0204`, `9930`; FR: `0009`, `0002`, `0225`, `9957`; BE: `0208`, `9925`; RO: `9947` |
-| 3. Buyer VAT number prefix | buyer `PartyTaxScheme/CompanyID` (tax scheme `VAT`) / buyer `SpecifiedTaxRegistration/ID` (scheme `VA`) | `DE`, `FR`, `BE`, `RO` |
-| 4. Buyer postal country | buyer `PostalAddress/Country/IdentificationCode` / buyer `PostalTradeAddress/CountryID` | `DE`, `FR`, `BE`, `RO` |
+| 1. Profile | `CustomizationID` / `GuidelineSpecifiedDocumentContextParameter/ID` | contains `xrechnung` → DE; contains `CIUS-RO` → RO; contains `mfin.gov.rs` → RS; contains `OIOUBL-2` or `oioubl.dk` → DK; contains `@ae-` (PINT AE) → AE |
+| 2. Buyer electronic address scheme | buyer `EndpointID/@schemeID` / buyer `URIUniversalCommunication/URIID/@schemeID` | DE: `0204`, `9930`; FR: `0009`, `0002`, `0225`, `9957`; BE: `0208`, `9925`; RO: `9947`; RS: `9948`; NO: `0192`; DK: `0184`, `0198`, `0096`; AE: `0235` |
+| 3. Buyer VAT number | buyer `PartyTaxScheme/CompanyID` (tax scheme `VAT`) / buyer `SpecifiedTaxRegistration/ID` (scheme `VA`) | starts with `DE`, `FR`, `BE`, `RO`, `RS`, `NO` or `DK`; AE: a UAE tax registration number (TRN), which has no country prefix: 15 digits, starting with `1` and ending with `03` |
+| 4. Buyer postal country | buyer `PostalAddress/Country/IdentificationCode` / buyer `PostalTradeAddress/CountryID` | `DE`, `FR`, `BE`, `RO`, `RS`, `NO`, `DK`, `AE` |
 
 For example, an XRechnung sent to a buyer with a French VAT number goes to Germany, because the profile is checked first. As every configuration applies the same order, at most one of them matches a file.
 
-There is deliberately no catch-all configuration. A UBL or CII document whose signals name no supported country matches nothing and stays in the Inbox unmapped, rather than being attributed to a country it did not come from. CII configurations exist for Germany and France only, so a Cross Industry Invoice whose first signal names Belgium or Romania matches nothing either.
+There is deliberately no catch-all configuration. A UBL or CII document whose signals name no supported country matches nothing rather than being attributed to a country it did not come from, and Document Intelligence fails its import in the E-invoicing Inbox. CII configurations exist for Germany and France only, so a Cross Industry Invoice whose first signal names Belgium, Romania, Serbia, Norway, Denmark or the United Arab Emirates matches nothing either.
 
 **A field list** — for each schema field, one or more XPath selectors. The mapping supports rather more than plain node selection:
 
-- **Fallback selectors.** Several selectors can be given for one field; the first that returns a value wins. This is how the Polish invoice number falls back from `P_2A` to `P_2`, and how a line's part number falls back from `CN` through `PKWiU` to `GTIN`.
+- **Fallback selectors.** Several selectors can be given for one field; the first that returns a value wins. This is how the Polish invoice number falls back from `P_2A` to `P_2`, and how a line’s part number falls back from `CN` through `PKWiU` to `GTIN`. Only a path that selects nothing falls through to the next selector: a selector written as an expression that returns a string (`concat()`, `substring()`, `normalize-space()`, …) is final, even when the string is empty.
 - **Literals.** A quoted selector assigns a constant. This is how `source_country` is set per configuration.
-- **Concatenation and normalisation.** Multi-line address elements are folded into a single value with `concat()` and `normalize-space()`, and a country prefix is prepended to a tax number so it matches the form held in the master data.
+- **Combined addresses.** The supplier and buyer addresses (`sender_address`, `recipient_address`) are folded into one value with `concat()` and `normalize-space()`: street, postal code and city, the state where the format carries one (AE), and the country code — “street, postal code city\[, state\], country code”, the form supplier matching searches. CFDI identifies both parties by postal code only. A country prefix is likewise prepended to a tax number so it matches the form held in the master data.
+- **Address objects.** Two hidden fields hold the supplier’s address as the address object Invoicing reads: **Invoice From Address (XML)** (`invoice_from_address_json`) and **Ship From Address (XML)** (`ship_from_address_json`). The mapping builds the JSON in XPath from the parts Coupa’s own mappings read — street (KSeF: a second street line as well), city, postal code, the state for AE, and the country code — and leaves the field empty unless the address has a street, a city, a postal code and an ISO 3166-1 country code: Invoicing requires them and cannot store an address with another country code. The RO, RS and AE mappings fill a missing street with `unknown` and a missing postal code with `00000`, Coupa’s placeholders, in these fields only. Invoice From is mapped for every format except CFDI (KSeF: Polish suppliers only), Ship From for the UBL formats and CII France, as in Coupa; both are read from the supplier’s postal address. They are handed over to Invoicing as *invoice-from-address* and *ship-from-address*, and Invoicing uses the supplier address with exactly these parts or adds one. PDF documents fill neither field.
 - **Aggregation.** XPath functions compute values the document states only in parts — the Polish net and tax totals are summed across the numbered `P_13_*` and `P_14_*` elements.
 - **Date normalisation.** Dates are converted to ISO form, accepting the several shapes the standards allow, and some are gated on the document type code so that, for example, a corrected-invoice date is only taken from a credit note.
 - **Code lists.** A `mapping` table translates a national code into the schema enumeration, with `__default__` covering everything not listed. This is how document kinds and the various tax indicators are normalised.
@@ -48,13 +49,17 @@ There is deliberately no catch-all configuration. A UBL or CII document whose si
 
 ## Format coverage
 
-Nine configurations are active, one per format and country:
+Thirteen configurations are active, one per format and country:
 
 | Format | Standard | Country |
 |---|---|---|
 | KSeF FA (3) | Polish National e-Invoice System, v1 | PL |
 | UBL 2.1 / Peppol BIS 3.0 | OASIS UBL 2.1 Invoice / CreditNote | FR, BE, DE |
 | UBL 2.1 / RO-CIUS | OASIS UBL 2.1 Invoice / CreditNote in the Romanian e-Factura profile | RO |
+| UBL 2.1 / SRBDT | OASIS UBL 2.1 Invoice / CreditNote in the Serbian SEF e-Faktura profile | RS |
+| UBL 2.1 / EHF 3.0 | OASIS UBL 2.1 Invoice / CreditNote in the Norwegian EHF 3.0 profile (Peppol BIS Billing 3.0) | NO |
+| UBL / OIOUBL 2.1, OIOUBL 3, Peppol BIS 3.0 | OASIS UBL Invoice / CreditNote in the Danish formats OIOUBL 2.1 (UBL 2.0) and OIOUBL 3, and Peppol BIS Billing 3.0 with the Danish CIUS | DK |
+| UBL 2.1 / PINT AE | OASIS UBL 2.1 Invoice / CreditNote in the PINT AE specification (Peppol International invoice, UAE specialisation), including self-billing | AE |
 | UN/CEFACT CII | Cross Industry Invoice — X-Rechnung CII, ZUGFeRD, Factur-X | DE, FR |
 | FatturaPA v1.2 | Italian electronic invoice, exchanged through the SDI | IT |
 | CFDI 4.0 | Mexican digital tax receipt (income and expense types only) | MX |
@@ -84,3 +89,13 @@ Nine configurations are active, one per format and country:
 [Italy — FatturaPA 1.2](italy-fatturapa-1-2.md)
 
 [Mexico — CFDI 4.0](mexico-cfdi-4-0.md)
+
+[Romania — RO-CIUS (e-Factura)](romania-ro-cius-e-factura.md)
+
+[Serbia — SEF e-Faktura (UBL 2.1 / SRBDT)](serbia-sef-e-faktura-ubl-2-1-srbdt.md)
+
+[Norway — EHF 3.0 (UBL 2.1 / Peppol BIS 3.0)](norway-ehf-3-0-ubl-2-1-peppol-bis-3-0.md)
+
+[Denmark — OIOUBL 2.1, OIOUBL 3 and Peppol BIS 3.0](denmark-oioubl-2-1-oioubl-3-and-peppol-bis-3-0.md)
+
+[United Arab Emirates — PINT AE](united-arab-emirates-pint-ae.md)

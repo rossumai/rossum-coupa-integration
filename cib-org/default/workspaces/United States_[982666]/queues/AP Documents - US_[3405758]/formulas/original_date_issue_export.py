@@ -1,0 +1,2 @@
+# The original invoice date Coupa gets: the matched original's, else the printed one (YYYY-MM-DD)
+field.original_invoice_date_match if not is_empty(field.original_invoice_date_match) else field.original_date_issue_text

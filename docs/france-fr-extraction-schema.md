@@ -6,8 +6,8 @@ This is the schema of the **AP Documents - FR** queue. It processes French AP do
 
 **E-invoice formats mapped into this schema:**
 
-- UBL 2.1 / Peppol BIS 3.0, identified by a buyer country identification code of `FR`.
-- UN/CEFACT Cross Industry Invoice — Factur-X, identified by a buyer country of `FR`.
+- UBL 2.1 / Peppol BIS 3.0, identified by a French buyer electronic address scheme (`0009`, `0002`, `0225`, `9957`), a buyer VAT number starting with `FR` or a buyer postal country of `FR`.
+- UN/CEFACT Cross Industry Invoice — Factur-X, identified by the same signals (buyer electronic address scheme, buyer VAT number, buyer postal country).
 
 See [France — Peppol BIS 3.0 and CII](france-peppol-bis-3-0-and-cii.md).
 
