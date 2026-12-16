@@ -35,8 +35,8 @@ The document flows behind each channel are described in [AP Base Technical Archi
 The AP Base is the standard, preconfigured setup of Document Intelligence for the accounts payable process in Coupa. It is deployed to the customer's environment and it covers:
 
 - **Non-PO, PO-backed and Contract-backed** invoice workflows, including tax coding (line level taxation) and dynamic submission;
-- **PDF and scanned documents**, with extraction schemas for line level and header level taxation. The **Queue Templates** workspace holds one queue of each kind to copy for new queues, and the **AP Documents - US** queue (**9. United States**) processes US documents with header level taxation — PDF and other documents received by email or upload;
-- **E-invoices**, read directly from the structured XML, received in the E-invoicing Inbox and routed to one queue per country — Belgium, Germany, France, Poland, Italy, Mexico and Romania. The country queues process PDF documents of their market too.
+- **PDF and scanned documents**, with extraction schemas for line level and header level taxation. The **Queue Templates** workspace holds one queue of each kind to copy for new queues, and the **AP Documents - US** queue (workspace **United States**) processes US documents with header level taxation — PDF and other documents received by email or upload;
+- **E-invoices**, read directly from the structured XML, received in the E-invoicing Inbox and routed to one queue per country — Belgium, Germany, France, Poland, Italy, Mexico, Romania, Serbia, Norway, Denmark and the United Arab Emirates. The country queues process PDF documents of their market too.
 
 The business logic is described in [AP Base Configuration Documentation](configuration-documentation.md) and its subpages; how the module connects to the rest of Coupa is described in [AP Base Technical Architecture](technical-architecture.md).
 
@@ -66,6 +66,11 @@ Every customer's Coupa setup and AP process are different, so the AP Base is the
     - [AP Base Poland (PL) Extraction Schema](poland-pl-extraction-schema.md)
     - [AP Base Italy (IT) Extraction Schema](italy-it-extraction-schema.md)
     - [AP Base Mexico (MX) Extraction Schema](mexico-mx-extraction-schema.md)
+    - [AP Base Romania (RO) Extraction Schema](romania-ro-extraction-schema.md)
+    - [AP Base Serbia (RS) Extraction Schema](serbia-rs-extraction-schema.md)
+    - [AP Base Norway (NO) Extraction Schema](norway-no-extraction-schema.md)
+    - [AP Base Denmark (DK) Extraction Schema](denmark-dk-extraction-schema.md)
+    - [AP Base United Arab Emirates (AE) Extraction Schema](united-arab-emirates-ae-extraction-schema.md)
   - [AP Base E-invoicing Mapping Specifications](e-invoicing-mapping-specifications.md)
 
     - [Poland — KSeF FA (3)](poland-ksef-fa-3.md)
@@ -74,3 +79,8 @@ Every customer's Coupa setup and AP process are different, so the AP Base is the
     - [Germany — X-Rechnung and ZUGFeRD](germany-x-rechnung-and-zugferd.md)
     - [Italy — FatturaPA 1.2](italy-fatturapa-1-2.md)
     - [Mexico — CFDI 4.0](mexico-cfdi-4-0.md)
+    - [Romania — RO-CIUS (e-Factura)](romania-ro-cius-e-factura.md)
+    - [Serbia — SEF e-Faktura (UBL 2.1 / SRBDT)](serbia-sef-e-faktura-ubl-2-1-srbdt.md)
+    - [Norway — EHF 3.0 (UBL 2.1 / Peppol BIS 3.0)](norway-ehf-3-0-ubl-2-1-peppol-bis-3-0.md)
+    - [Denmark — OIOUBL 2.1, OIOUBL 3 and Peppol BIS 3.0](denmark-oioubl-2-1-oioubl-3-and-peppol-bis-3-0.md)
+    - [United Arab Emirates — PINT AE](united-arab-emirates-pint-ae.md)

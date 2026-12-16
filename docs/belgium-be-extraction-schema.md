@@ -4,7 +4,7 @@ title: "AP Base Belgium (BE) Extraction Schema"
 
 This is the schema of the **AP Documents - BE** queue. It processes Belgian AP documents, both structured e-invoices received through Coupa and PDF documents sent directly to the queue.
 
-**E-invoice formats mapped into this schema:** UBL 2.1 / Peppol BIS 3.0, identified by a buyer country identification code of `BE`. See [Belgium — Peppol BIS 3.0](belgium-peppol-bis-3-0.md).
+**E-invoice formats mapped into this schema:** UBL 2.1 / Peppol BIS 3.0, identified by a Belgian buyer electronic address scheme (`0208`, `9925`), a buyer VAT number starting with `BE` or a buyer postal country of `BE`. See [Belgium — Peppol BIS 3.0](belgium-peppol-bis-3-0.md).
 
 ## Country-specific fields
 

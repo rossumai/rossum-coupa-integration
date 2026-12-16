@@ -7,6 +7,205 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [3.1.0] - 2026-12-16
+
+CIB has no update or upgrade path between versions. A deployed CIB becomes
+an independent fork, so 3.1.0 is for new deployments; existing 3.0.0 and
+earlier deployments are not upgraded.
+
+### Added
+- **Serbia**. `Serbia` workspace with an `AP Documents - RS` queue, a copy of
+  the RO queue (line-level taxation engine, the same hooks and business
+  rules), `country_code` `RS`, locale `sr_Latn_RS`; it trains the line-level
+  engine like the other country queues. A `Move to RS queue` rule on the
+  E-invoicing Inbox. `Coupa E-Invoicing` gains a UBL 2.1 / SRBDT (SEF
+  e-Faktura) mapping that sets `source_country` to `RS`, aligned with Coupa's
+  RS mapping: Serbian document type labels and tax category texts, the
+  supplier note as Coupa writes it, the date of supply from `TaxPointDate`
+  (else the delivery date), and the line description from the item name and
+  description. The PO number is read as Coupa reads it: from
+  `OrderReference`, else from `PaymentMeans/PaymentID`, which also goes to
+  *Payment Order Reference*.
+- **Norway**. `Norway` workspace with an `AP Documents - NO` queue, a copy of
+  the RS queue (line-level taxation engine, the same hooks and business
+  rules), `country_code` `NO`, locale `nb_NO`; it trains the line-level
+  engine like the other country queues. A `Move to NO queue` rule on the
+  E-invoicing Inbox. `Coupa E-Invoicing` gains a UBL 2.1 / EHF 3.0 (Peppol
+  BIS Billing 3.0) mapping that sets `source_country` to `NO`, aligned with
+  Coupa's NO mapping: English document type labels and the supplier note as
+  Coupa writes it; the supplier's tax number as Coupa forms it (a Norwegian
+  VAT number without the `NO` prefix and with `MVA`, else the organisation
+  number with `MVA`), the buyer's from its organisation number (else its VAT
+  number, the same way); zero-rated lines (category `Z`) are tax exempt; the
+  tax description is the exemption reason followed by the category text; the
+  date of supply from the delivery date only; the original invoice of a
+  credit note only for the credit note type codes.
+- **Denmark**. `Denmark` workspace with an `AP Documents - DK` queue, a copy
+  of the NO queue (line-level taxation engine, the same hooks and business
+  rules), `country_code` `DK`, locale `da_DK`; it trains the line-level
+  engine like the other country queues. A `Move to DK queue` rule on the
+  E-invoicing Inbox. `Coupa E-Invoicing` gains one mapping for the three
+  formats Danish suppliers send (OIOUBL 2.1, OIOUBL 3 and Peppol BIS Billing
+  3.0) that sets `source_country` to `DK`, aligned with Coupa's DK mapping:
+  Danish document type labels and the supplier note as Coupa writes it; the
+  supplier's tax number without spaces, the buyer's from its CVR number (else
+  its VAT or legal entity number); the requester from the buyer reference;
+  the FIK payment reference (payment means 93) as Coupa forms it; the
+  original invoice of a credit note only for the credit note type codes.
+  Where Coupa's mapping reads only one format's way, CIB reads all three: the
+  line tax rate from the line's tax category or its line tax total, the
+  OIOUBL 2.1 tax categories (`StandardRated`, `ZeroRated`, `ReverseCharge`)
+  as well as the EN 16931 ones (zero-rated and exempt lines are tax exempt),
+  the due date from the payment means when there is no `DueDate`, and the
+  OIOUBL 2.1 net amount as the total less the tax (OIOUBL 2.1's
+  `TaxExclusiveAmount` is the tax amount).
+- **United Arab Emirates**. `United Arab Emirates` workspace with an `AP
+  Documents - AE` queue, a copy of the DK queue (line-level taxation engine,
+  the same hooks and business rules), `country_code` `AE`, locale `ar_AE`
+  (Rossum has no `en_AE`); it trains the line-level engine like the other
+  country queues. A `Move to AE queue` rule on the E-invoicing Inbox. `Coupa
+  E-Invoicing` gains a PINT AE mapping (Peppol PINT, UAE specialisation,
+  which UAE suppliers send under the UAE e-invoicing mandate) that sets
+  `source_country` to `AE`, aligned with Coupa's AE mapping: English document
+  type labels and the supplier note as Coupa writes it (with the tax
+  exemption reason codes), the date of supply from the tax point date, the
+  credit reason from the discrepancy response's description or reason code,
+  the line tax from the line's VAT amount (`ItemPriceExtension`), the line
+  tax category from the line's tax subtotal or its item, only `E` tax exempt,
+  and the line service period. Where Coupa's mapping doesn't fit PINT AE, CIB
+  reads it as PINT AE defines it: the tax total and the line VAT only in the
+  invoice's currency (an invoice not in AED also states its tax in AED), the
+  original invoice of every credit note (including self-billing ones), labels
+  for the PINT AE document types Coupa doesn't know (480, 389, 261), and the
+  line description with the item description only when it differs from the
+  name (PINT AE requires one, which often repeats the name; as DK).
+- **Invoice From and Ship From addresses from e-invoices**. Two hidden
+  fields, `invoice_from_address_json` (*Invoice From Address (XML)*) and
+  `ship_from_address_json` (*Ship From Address (XML)*), on the E-invoicing
+  Inbox, the country queues and the line-level taxation template, with engine
+  fields on the line-level taxation engine. `Coupa E-Invoicing` fills them
+  from the supplier's address in the e-invoice, with the parts Coupa's
+  mappings read (street, city, postal code, the state for AE, country; RO, RS
+  and AE with Coupa's placeholders for a missing street or postal code), and
+  both Export Mapping hooks send them as `invoice-from-address` /
+  `ship-from-address`. Coupa uses the supplier address with exactly these
+  parts or adds one. An address is sent only when it has a street, city,
+  postal code and an ISO 3166-1 country code (Coupa requires them, and can't
+  store an address with another country code). Invoice From for every format
+  except CFDI (KSeF: Polish suppliers only), Ship From for the UBL formats
+  and CII France, as Coupa. PDF documents send neither.
+- **Delivery number**. `delivery_number` (*Delivery Number*) after the
+  delivery date, from the despatch advice reference (BT-16) of UBL and CII
+  e-invoices, exported as `delivery-number`.
+- **Service period in Coupa's period fields**. The header service period
+  (`sp_date_start`, `sp_date_end`) is read from the e-invoice's invoice
+  period (UBL `InvoicePeriod`, CII `BillingSpecifiedPeriod`, KSeF `OkresFa`),
+  and both Export Mapping hooks send the header and line service periods as
+  `period-start-date` / `period-end-date` as well (the invoice API ignores
+  the line `start-date` / `end-date` unless the instance has custom fields of
+  these names).
+
+### Changed
+- **Workspaces without order numbers.** `Inbox`, `Belgium`, `Poland` …
+  `United Arab Emirates` instead of `1. Inbox`, `2. Belgium` … `13. United
+  Arab Emirates`: Rossum lists workspaces by name, so `10. Serbia` came
+  before `2. Belgium`. Queue names are unchanged.
+- **E-invoice routing knows Serbia's signals**. Every UBL and CII trigger of
+  `Coupa E-Invoicing` also lists RS's: the SEF profile (`mfin.gov.rs`), the
+  buyer endpoint scheme 9948 and an `RS` VAT number. A UBL invoice with one
+  of them now goes to the RS queue (by the strongest signal, as for the other
+  countries), not by the buyer's postal country.
+- **E-invoice routing knows Norway's signals**. Every UBL and CII trigger of
+  `Coupa E-Invoicing` also lists NO's: the buyer endpoint scheme 0192 (EHF
+  3.0 uses the Peppol BIS profile, so NO has none of its own) and a `NO` VAT
+  number. A UBL invoice with one of them now goes to the NO queue (by the
+  strongest signal, as for the other countries).
+- **E-invoice routing knows Denmark's signals**. Every UBL and CII trigger of
+  `Coupa E-Invoicing` also lists DK's: the OIOUBL profiles (`OIOUBL-2`,
+  `oioubl.dk`), the buyer endpoint schemes 0184 (CVR), 0198 (SE number) and
+  0096 (P number) and a `DK` VAT number. A UBL invoice with one of them now
+  goes to the DK queue (by the strongest signal, as for the other countries).
+- **E-invoice routing knows the UAE's signals**. Every UBL and CII trigger of
+  `Coupa E-Invoicing` also lists AE's: the PINT AE profile (`@ae-`, billing
+  and self-billing), the buyer endpoint scheme 0235 (UAE TIN) and a UAE TRN
+  (VAT number without country prefix: 15 digits starting with 1 and ending
+  with 03). A UBL invoice with one of them now goes to the AE queue (by the
+  strongest signal, as for the other countries).
+- **Lines of a non-PO document are amount lines**. `item_line_type` is
+  `InvoiceAmountLine` for every line of an invoice or credit note that isn't
+  PO-backed (`po_backed` `false`, contract-backed documents included), and
+  `line_type` likewise for a document without line items, so Coupa gets the
+  line's net as its price, without a quantity or unit of measure (and makes a
+  credit-note amount line a price adjustment). PO-backed documents keep
+  quantity lines (a line without its PO line too, so the user can still pair
+  it; an unlinked credit-note line stays an "other" credit); a credit-note
+  line linked to its original takes the original's type. `item_price_export`,
+  `item_credit_type` and `credit_type` recognise amount lines by the line
+  type.
+- **Combined addresses with postal code, state and country**.
+  `sender_address` and `recipient_address` from e-invoices read "street,
+  postal code city[, state], country code", which supplier matching searches
+  too. CFDI's supplier address is the place of issue's postal code and `MX`
+  (the buyer's stays its postal code).
+- **E-invoice mappings aligned with Coupa's current XSLTs**: the supplier
+  note on one line (RO, RS, AE, France UBL and CII, Germany UBL), the RS line
+  service period from the line's `InvoicePeriod`, and the Germany UBL payment
+  terms from `PaymentTerms/Note`.
+- **Customer-facing comments, notes and descriptions**. No internal
+  references in what a customer's admin sees, and no behaviour change: the
+  ticket references in three *MDH - Main* match notes are removed; both *Coupa
+  E-Invoicing Status Sync* hooks no longer cite a design document or
+  "Confirmed with Coupa"; *Metadata Propagator* describes what it fills
+  instead of a copied example, without commented-out `print` lines; the
+  *Export Pipeline - 4* and *5* descriptions have their step numbers right
+  and name the Submit condition in field terms; the *MDH - Tax Codes*
+  memorized query notes are reworded; the hidden
+  `service_period_dates_parsed`, `service_period_item_dates_parsed` and
+  `epd_info` descriptions say how to switch the field to Reasoning, before
+  the prompt to use (Rossum reads a reasoning field's prompt from its
+  `prompt` attribute, not the description). The Export Pipeline hooks'
+  `read_more_url` and guide stay as the Store template *Export Pipeline -
+  Request Processor* has them.
+
+### Fixed
+- **Negative lines and quantities or prices of 0 on invoices**. A negative
+  line on a tax invoice (e.g. returned deposits, −296 × 0.25) was sent to
+  Coupa as positive: the quantity lost its sign, the price kept the captured
+  one. It now gets the sign on the quantity and its unit price unsigned, as
+  credit-note lines do (`item_quantity_export`, `item_price_export`); without
+  a captured line total, unit price × quantity is negative when the captured
+  price or quantity is (`item_total_base_calculated`). A captured quantity or
+  unit price of 0 was read as missing (quantity 1, empty price); it now
+  counts as 0 (`item_quantity_calculated`, `item_amount_base_calculated`).
+  Coupa's total now equals the invoice's, so *Coupa Total Mismatch* no longer
+  fires.
+- **E-invoice dates and prices**.
+  - The due date of UBL credit notes (and of invoices without `DueDate`) is
+    read from `PaymentMeans/PaymentDueDate`.
+  - RO and Germany UBL read the date of supply from `TaxPointDate` first,
+    then `ActualDeliveryDate`, as Coupa does.
+  - CII line unit price (Germany, France) is the line total divided by the
+    billed quantity: Germany subtracted line allowances twice, France ignored
+    them.
+
+### Deploy assets and documentation
+- `deploy/cib_target.yaml` regenerated: 14 workspaces, 15 queues (new
+  `Serbia`, `Norway`, `Denmark` and `United Arab Emirates` workspaces with
+  their `AP Documents - RS` / `NO` / `DK` / `AE` queues and inboxes; every
+  workspace renamed without its order number), 34 hooks (unchanged), 81 rules
+  (new `Move to RS queue`, `Move to NO queue`, `Move to DK queue`, `Move to AE
+  queue`), 2 engines with 3 new engine fields on the line-level taxation
+  engine (`delivery_number`, `invoice_from_address_json`,
+  `ship_from_address_json`).
+- `deploy/cib_target_secrets.json`, `deploy/hooks.csv` and
+  `deploy/required_scopes.json` unchanged: no new secrets, service URLs or
+  Coupa OAuth scopes.
+- `docs/`: new pages for Romania, Serbia, Norway, Denmark and the United Arab
+  Emirates (extraction schema and e-invoice mapping each), and the 3.1.0
+  changes in the configuration, extraction schema and e-invoicing pages.
+
+---
+
 ## [3.0.0] - 2026-12-11
 
 CIB has no update or upgrade path between versions. A deployed CIB becomes

@@ -6,8 +6,8 @@ This is the schema of the **AP Documents - DE** queue. It processes German AP do
 
 **E-invoice formats mapped into this schema:** two syntaxes, because both are in real use in the German market.
 
-- UBL 2.1 / Peppol BIS 3.0, identified by a buyer country identification code of `DE` — the X-Rechnung UBL profile.
-- UN/CEFACT Cross Industry Invoice, identified by a buyer country of `DE` — the X-Rechnung CII profile and ZUGFeRD.
+- UBL 2.1 / Peppol BIS 3.0, identified by an X-Rechnung profile, a German buyer electronic address scheme (`0204`, `9930`), a buyer VAT number starting with `DE` or a buyer postal country of `DE` — the X-Rechnung UBL profile.
+- UN/CEFACT Cross Industry Invoice, identified by the same signals (the X-Rechnung guideline, the German buyer electronic address schemes, the buyer VAT number, the buyer postal country) — the X-Rechnung CII profile and ZUGFeRD.
 
 Both map into this single schema and queue. See [Germany — X-Rechnung and ZUGFeRD](germany-x-rechnung-and-zugferd.md).
 
